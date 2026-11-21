@@ -1,0 +1,222 @@
+CREATE TABLE Usuario (
+    ID_Usuario SERIAL PRIMARY KEY,
+    Nombre VARCHAR(100) NOT NULL,
+    Correo VARCHAR(100) NOT NULL UNIQUE,
+    Contrasenia VARCHAR(255) NOT NULL,
+    Telefono VARCHAR(20),
+    Fecha_Registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE Notificacion (
+    ID_Notificacion SERIAL PRIMARY KEY,
+    ID_Usuario INT NOT NULL,
+    Mensaje TEXT NOT NULL,
+    Medio_Envio VARCHAR(50),
+    Estado_Lectura BOOLEAN DEFAULT FALSE,
+    CONSTRAINT fk_notificacion_usuario
+        FOREIGN KEY (ID_Usuario) REFERENCES Usuario(ID_Usuario)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE Cliente (
+    ID_Cliente INT PRIMARY KEY,
+    Direccion_Envio VARCHAR(255) NOT NULL,
+    CONSTRAINT fk_cliente_usuario
+        FOREIGN KEY (ID_Cliente) REFERENCES Usuario(ID_Usuario)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE Administrador (
+    ID_Administrador INT PRIMARY KEY,
+    Nivel_Permisos VARCHAR(50) NOT NULL,
+    CONSTRAINT fk_administrador_usuario
+        FOREIGN KEY (ID_Administrador) REFERENCES Usuario(ID_Usuario)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE Vendedor (
+    ID_Vendedor INT PRIMARY KEY,
+    Reputacion_Promedio DECIMAL(3, 2) DEFAULT 0.00,
+    Comisiones_Acumuladas DECIMAL(10, 2) DEFAULT 0.00,
+    CONSTRAINT fk_vendedor_usuario
+        FOREIGN KEY (ID_Vendedor) REFERENCES Usuario(ID_Usuario)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- ---------------------------------------------------------------------
+-- 2. Catálogo, categorías y ofertas
+-- ---------------------------------------------------------------------
+CREATE TABLE Categoria (
+    ID_Categoria SERIAL PRIMARY KEY,
+    Nombre_Categoria VARCHAR(100) NOT NULL,
+    ID_Administrador INT,
+    CONSTRAINT fk_categoria_administrador
+        FOREIGN KEY (ID_Administrador) REFERENCES Administrador(ID_Administrador)
+        ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE Prenda (
+    ID_Prenda SERIAL PRIMARY KEY,
+    ID_Categoria INT NOT NULL,
+    Nombre VARCHAR(100) NOT NULL,
+    Talla VARCHAR(10) NOT NULL,
+    Color VARCHAR(50) NOT NULL,
+    Precio DECIMAL(10, 2) NOT NULL,
+    Stock INT NOT NULL DEFAULT 0,
+    URL_Imagen VARCHAR(255),
+    CONSTRAINT fk_prenda_categoria
+        FOREIGN KEY (ID_Categoria) REFERENCES Categoria(ID_Categoria)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE Oferta (
+    ID_Oferta SERIAL PRIMARY KEY,
+    ID_Vendedor INT NOT NULL,
+    Fecha_Inicio DATE NOT NULL,
+    Fecha_Fin DATE NOT NULL,
+    Porcentaje_Descuento DECIMAL(5, 2) NOT NULL,
+    CONSTRAINT fk_oferta_vendedor
+        FOREIGN KEY (ID_Vendedor) REFERENCES Vendedor(ID_Vendedor)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE Oferta_Prenda (
+    ID_Oferta INT NOT NULL,
+    ID_Prenda INT NOT NULL,
+    PRIMARY KEY (ID_Oferta, ID_Prenda),
+    CONSTRAINT fk_oferta_prenda_oferta
+        FOREIGN KEY (ID_Oferta) REFERENCES Oferta(ID_Oferta)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_oferta_prenda_prenda
+        FOREIGN KEY (ID_Prenda) REFERENCES Prenda(ID_Prenda)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- ---------------------------------------------------------------------
+-- 3. Carrito, lista de deseos y reseñas
+-- ---------------------------------------------------------------------
+CREATE TABLE Carrito (
+    ID_Carrito SERIAL PRIMARY KEY,
+    ID_Cliente INT NOT NULL,
+    Estado_Carrito VARCHAR(50) NOT NULL DEFAULT 'Activo',
+    CONSTRAINT fk_carrito_cliente
+        FOREIGN KEY (ID_Cliente) REFERENCES Cliente(ID_Cliente)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Entidad débil dependiente de Carrito
+CREATE TABLE Item_Carrito (
+    ID_Carrito INT NOT NULL,
+    ID_Item_Carrito INT NOT NULL,
+    ID_Prenda INT NOT NULL,
+    Cantidad_Agregada INT NOT NULL DEFAULT 1,
+    PRIMARY KEY (ID_Carrito, ID_Item_Carrito),
+    CONSTRAINT fk_item_carrito_carrito
+        FOREIGN KEY (ID_Carrito) REFERENCES Carrito(ID_Carrito)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_item_carrito_prenda
+        FOREIGN KEY (ID_Prenda) REFERENCES Prenda(ID_Prenda)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE Lista_Deseos (
+    ID_Lista SERIAL PRIMARY KEY,
+    ID_Cliente INT NOT NULL,
+    Fecha_Creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_lista_deseos_cliente
+        FOREIGN KEY (ID_Cliente) REFERENCES Cliente(ID_Cliente)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE Lista_Deseos_Prenda (
+    ID_Lista INT NOT NULL,
+    ID_Prenda INT NOT NULL,
+    PRIMARY KEY (ID_Lista, ID_Prenda),
+    CONSTRAINT fk_lista_deseos_prenda_lista_deseos
+        FOREIGN KEY (ID_Lista) REFERENCES Lista_Deseos(ID_Lista)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_lista_deseos_prenda_prenda
+        FOREIGN KEY (ID_Prenda) REFERENCES Prenda(ID_Prenda)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE Resenia (
+    ID_Resenia SERIAL PRIMARY KEY,
+    ID_Cliente INT NOT NULL,
+    ID_Prenda INT NOT NULL,
+    Texto_Resenia TEXT NOT NULL,
+    Puntuacion INT NOT NULL,
+    CONSTRAINT fk_resenia_cliente
+        FOREIGN KEY (ID_Cliente) REFERENCES Cliente(ID_Cliente)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_resenia_prenda
+        FOREIGN KEY (ID_Prenda) REFERENCES Prenda(ID_Prenda)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- ---------------------------------------------------------------------
+-- 4. Pedidos, detalles, pagos, calificaciones y reembolsos
+-- ---------------------------------------------------------------------
+CREATE TABLE Pedido (
+    ID_Pedido SERIAL PRIMARY KEY,
+    ID_Cliente INT NOT NULL,
+    ID_Vendedor INT NULL,
+    Fecha_Pedido TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    Monto_Total DECIMAL(10, 2) NOT NULL,
+    CONSTRAINT fk_pedido_cliente
+        FOREIGN KEY (ID_Cliente) REFERENCES Cliente(ID_Cliente)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_pedido_vendedor
+        FOREIGN KEY (ID_Vendedor) REFERENCES Vendedor(ID_Vendedor)
+        ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+-- Entidad débil dependiente de Pedido
+CREATE TABLE Detalle_Pedido (
+    ID_Pedido INT NOT NULL,
+    ID_Detalle INT NOT NULL,
+    ID_Prenda INT NOT NULL,
+    ID_Oferta INT NULL,
+    Cantidad_Solicitada INT NOT NULL,
+    Subtotal DECIMAL(10, 2) NOT NULL,
+    PRIMARY KEY (ID_Pedido, ID_Detalle),
+    CONSTRAINT fk_detalle_pedido_pedido
+        FOREIGN KEY (ID_Pedido) REFERENCES Pedido(ID_Pedido)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_detalle_pedido_prenda
+        FOREIGN KEY (ID_Prenda) REFERENCES Prenda(ID_Prenda)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_detalle_pedido_oferta
+        FOREIGN KEY (ID_Oferta) REFERENCES Oferta(ID_Oferta)
+        ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE Calificacion_Vendedor (
+    ID_Calificacion SERIAL PRIMARY KEY,
+    ID_Pedido INT NOT NULL UNIQUE,
+    Puntaje INT NOT NULL,
+    Comentario_Asesoria TEXT,
+    CONSTRAINT fk_calificacion_vendedor_pedido
+        FOREIGN KEY (ID_Pedido) REFERENCES Pedido(ID_Pedido)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE Pago (
+    ID_Pago SERIAL PRIMARY KEY,
+    ID_Pedido INT NOT NULL UNIQUE,
+    Metodo_Pago VARCHAR(50) NOT NULL,
+    Estado_Transaccion VARCHAR(50) NOT NULL,
+    CONSTRAINT fk_pago_pedido
+        FOREIGN KEY (ID_Pedido) REFERENCES Pedido(ID_Pedido)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE Reembolso (
+    ID_Reembolso SERIAL PRIMARY KEY,
+    ID_Pedido INT NOT NULL UNIQUE,
+    Monto_Devuelto DECIMAL(10, 2) NOT NULL,
+    Fecha_Solicitud TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reembolso_pedido
+        FOREIGN KEY (ID_Pedido) REFERENCES Pedido(ID_Pedido)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
