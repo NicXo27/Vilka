@@ -1,4 +1,4 @@
-// Datos iniciales del modo simulado: son los mismos INSERT de sql/04_seed.sql
+// Datos iniciales del modo simulado: basados en una versión anterior de sql/04_seed.sql (el modo simulado no se usa en la demo)
 const H = '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p';
 const REG = '2026-10-02T08:00:00';
 const nombres = ['Nicolas', 'Sergio', 'Sebastian', 'Julian', 'Angela'];

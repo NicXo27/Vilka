@@ -4,8 +4,8 @@
 -- tablas (RN-05, RN-09, RN-11, RN-12, RN-16).
 --
 -- Se crean después de 04_seed.sql: los datos de prueba registran ventas
--- ya hechas (el stock cargado ya las descuenta) y algunos reembolsos que
--- todavía no cumplen RN-11 (ver D-03 en PLANEACION.md).
+-- ya hechas (el stock cargado ya las descuenta), así que no deben volver a
+-- pasar por estos triggers. El seed ya cumple las mismas reglas.
 -- Las funciones de trigger son
 -- SECURITY DEFINER: la regla se aplica completa aunque quien hace el
 -- cambio (p. ej. vilka_app) no tenga permiso sobre las otras tablas que

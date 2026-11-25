@@ -11,7 +11,7 @@ Documentos de referencia (fuera del repo): `Entrega1_Vikla_020-85.pdf`, `1_Lab_L
 | Fase | Estado |
 |---|---|
 | 0. Repo y entorno | ✅ Hecha (código en el repo, `.gitignore`, Maven Wrapper; 2 commits locales sin push) |
-| 1. Base de datos local + correcciones del SQL | 🟡 En curso: prioridad A del esquema hecha (C-01 a C-08, D-01) y scripts unificados en `sql/` (C-14, C-15); faltan datos de prueba, permisos y el resto de prioridad B |
+| 1. Base de datos local + correcciones del SQL | 🟡 En curso: prioridad A del esquema y de los datos hecha (C-01 a C-08, D-01 a D-07, D-09) y scripts unificados en `sql/` (C-14, C-15); faltan permisos (P-01 a P-04) y el resto de prioridad B |
 | 2. Backend Spring Boot | ⬜ |
 | 3. Frontend | ⬜ |
 | 4. Todo en un solo servidor localhost | ⬜ |
@@ -69,14 +69,21 @@ Unificación en `sql/` (2026-11-24):
 | ID | Prior. | Problema | Corrección propuesta |
 |---|---|---|---|
 | ✅ D-01 | A | Pedido 1: `Monto_Total = 140250`, pero su único detalle suma 38250 (viola RN-09). | Corregir el monto o agregar los detalles faltantes. |
-| D-02 | A | Los 5 pedidos tienen vendedor → no hay ventas autónomas. P1 y P15 dan resultados triviales. | Agregar pedidos con `ID_Vendedor NULL`. |
-| D-03 | A | Los 5 pedidos tienen reembolso total, incluso el 3 (pago Pendiente) y el 4 (pago Rechazado), lo que viola RN-11. Además el reembolso (octubre) es anterior al pedido. | Dejar 1–2 reembolsos coherentes, y poner `Fecha_Pedido` explícita en los INSERT. |
-| D-04 | A | Las prendas no coinciden con su categoría ni con su imagen ("Pantalon" en Camisetas, "Camiseta" en Accesorios con imagen de cinturón, "Chaqueta" talla 32 en Pantalones…). Se nota mucho en una tienda web. | Rehacer el catálogo con nombres, categorías, tallas e imágenes coherentes. |
-| D-05 | A | `Fecha_Pedido` toma la fecha de carga del script → P1 (mes), P6 (trimestre), P10 (último mes) y P11 (6 meses) no muestran nada interesante. | Fechas explícitas repartidas en varios meses. |
-| D-06 | B | Faltan casos "sin relación" para las consultas de ausencia: prenda con stock 0 (P14), prenda en lista de deseos nunca comprada (P9), talla M (P2), varios colores por categoría (P8). | Ampliar el catálogo a unas 15–20 prendas y unos 10–15 pedidos. |
-| D-07 | C | Hay pagos con `PSE` y `Efectivo`, pero el alcance dice que solo hay pago con tarjeta y que PSE está excluido. | Usar `Tarjeta_Credito` / `Tarjeta_Debito`. |
+| ✅ D-02 | A | Los 5 pedidos tienen vendedor → no hay ventas autónomas. P1 y P15 dan resultados triviales. | Agregar pedidos con `ID_Vendedor NULL`. |
+| ✅ D-03 | A | Los 5 pedidos tienen reembolso total, incluso el 3 (pago Pendiente) y el 4 (pago Rechazado), lo que viola RN-11. Además el reembolso (octubre) es anterior al pedido. | Dejar 1–2 reembolsos coherentes, y poner `Fecha_Pedido` explícita en los INSERT. |
+| ✅ D-04 | A | Las prendas no coinciden con su categoría ni con su imagen ("Pantalon" en Camisetas, "Camiseta" en Accesorios con imagen de cinturón, "Chaqueta" talla 32 en Pantalones…). Se nota mucho en una tienda web. | Rehacer el catálogo con nombres, categorías, tallas e imágenes coherentes. |
+| ✅ D-05 | A | `Fecha_Pedido` toma la fecha de carga del script → P1 (mes), P6 (trimestre), P10 (último mes) y P11 (6 meses) no muestran nada interesante. | Fechas explícitas repartidas en varios meses. |
+| ✅ D-06 | B | Faltan casos "sin relación" para las consultas de ausencia: prenda con stock 0 (P14), prenda en lista de deseos nunca comprada (P9), talla M (P2), varios colores por categoría (P8). | Ampliar el catálogo a unas 15–20 prendas y unos 10–15 pedidos. |
+| ✅ D-07 | C | Hay pagos con `PSE` y `Efectivo`, pero el alcance dice que solo hay pago con tarjeta y que PSE está excluido. | Usar `Tarjeta_Credito` / `Tarjeta_Debito`. |
 | D-08 | C | Las contraseñas de prueba (`2a12$eImi…`) son un hash BCrypt incompleto (le falta el `$` inicial) y todos los usuarios tienen la misma. | Generar hashes BCrypt reales de una contraseña de prueba conocida, para poder hacer login en la demo. |
-| D-09 | C | La oferta 4 (15–20 oct) se aplicó a un pedido de noviembre: la oferta ya había vencido. | Coherente con las fechas de D-05. |
+| ✅ D-09 | C | La oferta 4 (15–20 oct) se aplicó a un pedido de noviembre: la oferta ya había vencido. | Coherente con las fechas de D-05. |
+
+Datos de prueba rehechos (2026-11-24, `sql/04_seed.sql`):
+- 18 usuarios (8 clientes; el 18 sin compras), 16 prendas coherentes con su categoría e imagen (3 agotadas), 13 pedidos entre el 12-oct y el 23-nov de 2026 (4 autónomos), pagos solo con tarjeta (1 pendiente y 1 rechazado) y 5 reembolsos válidos.
+- Calificaciones solo en pedidos con vendedor y pago aprobado. `Reputacion_Promedio` coincide con ellas (los datos de C-09 están bien, falta el trigger).
+- Validado con consultas: todas las tablas tienen 5 filas o más, y ningún dato viola RN-09, RN-11, RN-12 ni la coherencia de fechas. P1–P15 dan resultados con sentido.
+- ⚠️ Límite para P11 ("sin ventas en 6 meses"): `chk_fecha_registro` exige registros posteriores al 2026-10-01, así que no puede haber ventas de hace más de 2 meses. P11 hoy devuelve las prendas que nunca se vendieron. Para mostrarla bien habría que adelantar esa fecha de apertura (decisión del equipo).
+- D-08 (hashes BCrypt reales) queda para cuando se haga el login.
 
 ### Permisos (DCL) frente a la app web
 
