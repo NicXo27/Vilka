@@ -139,7 +139,7 @@ SELECT setval('resenia_id_resenia_seq', (SELECT MAX(ID_Resenia) FROM Resenia));
 
 -- 15. Pedido
 INSERT INTO Pedido (ID_Pedido, ID_Cliente, ID_Vendedor, Monto_Total) VALUES
-(1, 11,  6, 140250.00),
+(1, 11,  6,  38250.00),   -- RN-09: suma de sus líneas (antes 140250.00)
 (2, 12,  7, 108000.00),
 (3, 13,  8, 200000.00),
 (4, 14,  9, 171000.00),
@@ -182,5 +182,7 @@ INSERT INTO Reembolso (ID_Reembolso, ID_Pedido, Monto_Devuelto, Fecha_Solicitud)
 (3, 2, 108000.00, '2026-10-20 11:00:00'),
 (4, 3, 200000.00, '2026-10-21 16:45:00'),
 (5, 5,  26250.00, '2026-10-22 10:20:00');
+
+SELECT setval('reembolso_id_reembolso_seq', (SELECT MAX(ID_Reembolso) FROM Reembolso));
 
 SELECT setval('reembolso_id_reembolso_seq', (SELECT MAX(ID_Reembolso) FROM Reembolso));

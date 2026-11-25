@@ -11,7 +11,7 @@ Documentos de referencia (fuera del repo): `Entrega1_Vikla_020-85.pdf`, `1_Lab_L
 | Fase | Estado |
 |---|---|
 | 0. Repo y entorno | ✅ Hecha (código en el repo, `.gitignore`, Maven Wrapper; 2 commits locales sin push) |
-| 1. Base de datos local + correcciones del SQL | 🟡 En curso: prioridad A del esquema hecha (C-01 a C-08, D-01); faltan datos de prueba, permisos y prioridad B |
+| 1. Base de datos local + correcciones del SQL | 🟡 En curso: prioridad A del esquema hecha (C-01 a C-08, D-01) y scripts unificados en `sql/` (C-14, C-15); faltan datos de prueba, permisos y el resto de prioridad B |
 | 2. Backend Spring Boot | ⬜ |
 | 3. Frontend | ⬜ |
 | 4. Todo en un solo servidor localhost | ⬜ |
@@ -21,7 +21,7 @@ Documentos de referencia (fuera del repo): `Entrega1_Vikla_020-85.pdf`, `1_Lab_L
 
 ## Correcciones detectadas (revisión del 2026-11-22)
 
-Comparando los 4 entregables con `database/Vikla_db_9_11.sql` y con los datos cargados en la BD `vilka`.
+Comparando los 4 entregables con el script único original (`database/Vikla_db_9_11.sql`, hoy dividido en `sql/`) y con los datos cargados en la BD `vilka`.
 Prioridad: **A** = rompe una regla entregada o se nota en la demo · **B** = el profesor lo pidió en un checklist · **C** = mejora o detalle de documento.
 
 ### Esquema (DDL)
@@ -41,14 +41,14 @@ Prioridad: **A** = rompe una regla entregada o se nota en la demo · **B** = el 
 | C-11 | B | P5 habla de "vendedores activos", pero no hay columna de estado. | Agregar `Vendedor.Activo BOOLEAN DEFAULT TRUE` o redefinir P5. |
 | C-12 | B | RNF-05 (auditoría de cambios en productos y usuarios) no existe. | Tabla `Auditoria` + trigger en `Prenda` y `Usuario` que guarde fecha, dato anterior y dato nuevo. Además es buena demo. |
 | C-13 | B | Checklist sem. 3: "nombres explícitos en todos los CONSTRAINT". Las PK y UNIQUE tienen nombres automáticos (`usuario_correo_key`, `pago_id_pedido_key`, `*_pkey`…). | Nombrarlas: `pk_*`, `uq_usuario_correo`, `uq_pago_pedido`, etc. |
-| C-14 | B | Checklist sem. 3: "script ejecutable desde cero con DROP IF EXISTS". No tiene DROP, y `CREATE ROLE` falla si los roles ya existen, porque son globales del servidor y no de la BD. | Separar en `01_ddl.sql`, `02_datos.sql`, `03_vistas.sql`, `04_dcl.sql` (el lab de la sem. 13 pide `dcl.sql` aparte), con `DROP ... IF EXISTS`. Agregar un `reset_db.ps1`. |
-| C-15 | B | Las FK se crean dos veces: en línea en el `CREATE TABLE` y luego con DROP + ADD. Es confuso. | Declararlas una sola vez, con nombre, dentro del `CREATE TABLE`. |
+| ✅ C-14 | B | Checklist sem. 3: "script ejecutable desde cero con DROP IF EXISTS". No tiene DROP, y `CREATE ROLE` falla si los roles ya existen, porque son globales del servidor y no de la BD. | Separar en `01_ddl.sql`, `02_datos.sql`, `03_vistas.sql`, `04_dcl.sql` (el lab de la sem. 13 pide `dcl.sql` aparte), con `DROP ... IF EXISTS`. Agregar un `reset_db.ps1`. |
+| ✅ C-15 | B | Las FK se crean dos veces: en línea en el `CREATE TABLE` y luego con DROP + ADD. Es confuso. | Declararlas una sola vez, con nombre, dentro del `CREATE TABLE`. |
 | C-16 | C | El CHECK de contraseña se llama `chk_constraseña` (con errata y "ñ" en el nombre). Además valida mayúscula y número sobre el valor guardado, que según RNF-01 debería ser un hash. | Renombrar a `chk_contrasenia`. Validar la contraseña en texto plano en el backend y guardar un hash BCrypt. El CHECK solo debería validar el formato del hash (o eliminarse). |
 | C-17 | C | RN-02: nada impide que un mismo usuario sea cliente y vendedor a la vez, y la regla menciona una entidad "Rol" que no existe. | Aceptar los subtipos solapados y ajustar el texto de RN-02, o agregar `Usuario.Tipo` con un CHECK. |
 | C-18 | C | `Calificacion_Vendedor` se liga al `Pedido`; si el pedido es autónomo (sin vendedor) la calificación queda sin vendedor. | Trigger o CHECK que exija `Pedido.ID_Vendedor IS NOT NULL`. |
 | C-19 | C | `v_reporte_ventas_categoria` calcula `AVG(pr.Precio)` después del JOIN con `Detalle_Pedido`: con más ventas por prenda, el promedio se infla (el lab de la sem. 13 lo advierte). | Calcular el promedio con una subconsulta sobre `Prenda`. |
 
-Hecho el 2026-11-22 (marcado con ✅): CHECK de RN-03/10/14/15, FK RESTRICT y triggers para RN-05, RN-09, RN-11, RN-12 y RN-16, más la función `realizar_pedido(cliente, metodo_pago, vendedor)`, que ejecuta `vilka_app`. Cada regla se probó en psql y por la API. Ver la sección «Reglas de negocio con triggers» del script.
+Hecho el 2026-11-22 (marcado con ✅): CHECK de RN-03/10/14/15, FK RESTRICT y triggers para RN-05, RN-09, RN-11, RN-12 y RN-16, más la función `realizar_pedido(cliente, metodo_pago, vendedor)`, que ejecuta `vilka_app`. Cada regla se probó en psql y por la API. Ver `sql/02_constraints.sql` y `sql/05_triggers.sql`.
 
 Notas que salieron al implementarlo:
 - Los triggers solo validan los registros **nuevos**. Los datos de prueba que ya violan RN-11 (reembolsos de los pedidos 3 y 4) se arreglan con D-03.
@@ -56,6 +56,13 @@ Notas que salieron al implementarlo:
 - `Subtotal` es `DECIMAL(10,2)` (máximo 99 999 999,99): un pedido absurdo, como 999 chaquetas, falla por desbordamiento antes de llegar a la validación de stock.
 - El backend ahora vuelve a leer el registro después de guardarlo (para mostrar lo que calcularon los triggers) y traduce el error de `ON DELETE RESTRICT` (SQLSTATE 23001). `montoTotal` y `subtotal` son de solo lectura en el frontend.
 - El modo simulado del frontend (`VITE_USE_MOCK=true`) no replica los triggers: para la demo hay que usar la BD real.
+
+Unificación en `sql/` (2026-11-24):
+- `sql/` es ahora la **única fuente** del SQL. Se mantuvieron `01_schema`, `03_views` y `04_seed` del compañero, con dos ajustes en el seed: el monto del pedido 1 (D-01) y el `setval` de reembolsos.
+- Su seed trae cambios propios: ofertas 1 y 3 vigentes hasta diciembre, la prenda 6 en una lista de deseos sin ventas (para P9) y el texto de una notificación. Por eso `realizar_pedido` ahora aplica la oferta 1 a la prenda 1.
+- Se comparó un `pg_dump` de la BD cargada con el script viejo contra uno de la BD cargada con `sql/`: la estructura es idéntica (tablas, restricciones, triggers, funciones y permisos).
+- `cargar_bd.ps1` se puede ejecutar varias veces: los roles se crean solo si no existen.
+- Siguen pendientes C-13 (nombres de PK y UNIQUE) y C-16 (`chk_constraseña`), que ahora están en `01_schema` y `02_constraints`.
 
 ### Datos de prueba (INSERT)
 
@@ -94,7 +101,7 @@ Notas que salieron al implementarlo:
 ## Fases
 
 ### Fase 1 — Base de datos (correcciones)
-1. Reorganizar `database/` en `01_ddl.sql`, `02_datos.sql`, `03_vistas.sql`, `04_dcl.sql`, `05_triggers.sql` y `reset_db.ps1` (C-14, C-15).
+1. ✅ Scripts unificados en `sql/` (2026-11-24), sobre la división que subió Dalonxon: `00_drop`, `01_schema`, `02_constraints`, `03_views`, `04_seed`, `05_triggers`, `06_dcl` y `cargar_bd.ps1` (C-14, C-15). Se retiró `database/Vikla_db_9_11.sql`.
 2. Aplicar las correcciones de esquema C-01 a C-05, C-13 y C-16.
 3. Triggers y funciones: `realizar_pedido` (C-06), validación de reembolso (C-07), monto total (C-08), reputación (C-09), auditoría (C-12).
 4. Rehacer los datos de prueba (D-01 a D-09) pensando en que P1–P15 den resultados interesantes.

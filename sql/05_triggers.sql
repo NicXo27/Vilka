@@ -1,0 +1,305 @@
+-- =====================================================================
+-- 05_triggers.sql — Reglas de negocio con triggers y funciones
+-- Las reglas que un CHECK no puede expresar porque involucran varias
+-- tablas (RN-05, RN-09, RN-11, RN-12, RN-16).
+--
+-- Se crean después de 04_seed.sql: los datos de prueba registran ventas
+-- ya hechas (el stock cargado ya las descuenta) y algunos reembolsos que
+-- todavía no cumplen RN-11 (ver D-03 en PLANEACION.md).
+-- Las funciones de trigger son
+-- SECURITY DEFINER: la regla se aplica completa aunque quien hace el
+-- cambio (p. ej. vilka_app) no tenga permiso sobre las otras tablas que
+-- hay que actualizar (Pedido.Monto_Total, Item_Carrito, Prenda.Stock).
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- RN-09 (parte 1): el subtotal de cada línea es precio x cantidad menos
+-- el descuento de la oferta, y la oferta debe aplicar a esa prenda.
+-- El subtotal lo calcula la BD: lo que envíe el usuario se ignora.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_rn09_calcular_subtotal()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_precio    Prenda.Precio%TYPE;
+    v_descuento Oferta.Porcentaje_Descuento%TYPE := 0;
+BEGIN
+    SELECT Precio INTO v_precio FROM Prenda WHERE ID_Prenda = NEW.ID_Prenda;
+    IF NOT FOUND THEN
+        RETURN NEW;   -- la FK fk_detalle_pedido_prenda rechaza el registro
+    END IF;
+
+    IF NEW.ID_Oferta IS NOT NULL
+       AND EXISTS (SELECT 1 FROM Oferta WHERE ID_Oferta = NEW.ID_Oferta) THEN
+        SELECT o.Porcentaje_Descuento INTO v_descuento
+        FROM Oferta o
+        JOIN Oferta_Prenda op ON op.ID_Oferta = o.ID_Oferta
+        WHERE o.ID_Oferta = NEW.ID_Oferta
+          AND op.ID_Prenda = NEW.ID_Prenda;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'RN-09: la oferta % no aplica a la prenda %',
+                NEW.ID_Oferta, NEW.ID_Prenda;
+        END IF;
+    END IF;
+
+    NEW.Subtotal := ROUND(v_precio * NEW.Cantidad_Solicitada * (1 - v_descuento / 100), 2);
+    RETURN NEW;
+END;
+$$;
+
+-- ---------------------------------------------------------------------
+-- RN-05: no se puede vender más de lo que hay en stock.
+-- Al registrar una línea de pedido se descuenta el inventario; si la
+-- línea se borra o se cambia, el inventario se devuelve o se ajusta.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_rn05_controlar_stock()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_disponible Prenda.Stock%TYPE;
+BEGIN
+    -- Devolver al inventario lo que tenía la línea anterior
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        UPDATE Prenda SET Stock = Stock + OLD.Cantidad_Solicitada
+        WHERE ID_Prenda = OLD.ID_Prenda;
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+
+    -- Descontar la nueva cantidad solo si alcanza el stock
+    UPDATE Prenda SET Stock = Stock - NEW.Cantidad_Solicitada
+    WHERE ID_Prenda = NEW.ID_Prenda
+      AND Stock >= NEW.Cantidad_Solicitada;
+
+    IF NOT FOUND THEN
+        SELECT Stock INTO v_disponible FROM Prenda WHERE ID_Prenda = NEW.ID_Prenda;
+        IF FOUND THEN
+            RAISE EXCEPTION 'RN-05: stock insuficiente para la prenda % (disponible: %, solicitado: %)',
+                NEW.ID_Prenda, v_disponible, NEW.Cantidad_Solicitada;
+        END IF;
+        -- Si la prenda no existe, la FK rechaza el registro
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+-- ---------------------------------------------------------------------
+-- RN-09 (parte 2): el monto total del pedido es la suma de sus líneas.
+-- Al crear un pedido el monto arranca en la suma actual (0), y cada vez
+-- que cambia una línea se recalcula. No se puede editar a mano.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_total_pedido(p_id_pedido INT)
+RETURNS NUMERIC
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT COALESCE(SUM(Subtotal), 0)
+    FROM Detalle_Pedido
+    WHERE ID_Pedido = p_id_pedido;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_rn09_validar_monto_pedido()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_total Pedido.Monto_Total%TYPE := fn_total_pedido(NEW.ID_Pedido);
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        NEW.Monto_Total := v_total;   -- un pedido nuevo aún no tiene líneas
+    ELSIF NEW.Monto_Total IS DISTINCT FROM v_total THEN
+        RAISE EXCEPTION 'RN-09: el monto total del pedido % debe ser la suma de sus líneas (%)',
+            NEW.ID_Pedido, v_total;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_rn09_actualizar_monto_pedido()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        UPDATE Pedido SET Monto_Total = fn_total_pedido(NEW.ID_Pedido)
+        WHERE ID_Pedido = NEW.ID_Pedido;
+    END IF;
+    IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.ID_Pedido IS DISTINCT FROM NEW.ID_Pedido THEN
+        UPDATE Pedido SET Monto_Total = fn_total_pedido(OLD.ID_Pedido)
+        WHERE ID_Pedido = OLD.ID_Pedido;
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+-- ---------------------------------------------------------------------
+-- RN-11 y RN-12: un reembolso solo procede sobre un pedido con pago
+-- aprobado, y no puede superar el monto total pagado.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_rn11_rn12_validar_reembolso()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_total  Pedido.Monto_Total%TYPE;
+    v_estado Pago.Estado_Transaccion%TYPE;
+BEGIN
+    SELECT Monto_Total INTO v_total FROM Pedido WHERE ID_Pedido = NEW.ID_Pedido;
+    IF NOT FOUND THEN
+        RETURN NEW;   -- la FK fk_reembolso_pedido rechaza el registro
+    END IF;
+
+    SELECT Estado_Transaccion INTO v_estado FROM Pago WHERE ID_Pedido = NEW.ID_Pedido;
+    IF v_estado IS DISTINCT FROM 'Aprobado' THEN
+        RAISE EXCEPTION 'RN-11: el pedido % no tiene un pago aprobado (estado: %)',
+            NEW.ID_Pedido, COALESCE(v_estado, 'sin pago');
+    END IF;
+
+    IF NEW.Monto_Devuelto > v_total THEN
+        RAISE EXCEPTION 'RN-12: el reembolso (%) supera el monto pagado del pedido % (%)',
+            NEW.Monto_Devuelto, NEW.ID_Pedido, v_total;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+-- ---------------------------------------------------------------------
+-- RN-16: cuando el pago de un pedido queda aprobado, se vacía el carrito
+-- activo del cliente.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_rn16_vaciar_carrito()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    DELETE FROM Item_Carrito ic
+    USING Carrito c, Pedido p
+    WHERE ic.ID_Carrito   = c.ID_Carrito
+      AND c.ID_Cliente     = p.ID_Cliente
+      AND c.Estado_Carrito = 'Activo'
+      AND p.ID_Pedido      = NEW.ID_Pedido;
+    RETURN NULL;
+END;
+$$;
+
+-- Los triggers BEFORE de una tabla se ejecutan en orden alfabético:
+-- primero se calcula el subtotal (10) y después se descuenta el stock (20).
+CREATE TRIGGER trg_detalle_10_subtotal
+    BEFORE INSERT OR UPDATE OF ID_Prenda, ID_Oferta, Cantidad_Solicitada, Subtotal ON Detalle_Pedido
+    FOR EACH ROW EXECUTE FUNCTION fn_rn09_calcular_subtotal();
+
+CREATE TRIGGER trg_detalle_20_stock
+    BEFORE INSERT OR DELETE OR UPDATE OF ID_Prenda, Cantidad_Solicitada ON Detalle_Pedido
+    FOR EACH ROW EXECUTE FUNCTION fn_rn05_controlar_stock();
+
+CREATE TRIGGER trg_detalle_30_monto_pedido
+    AFTER INSERT OR DELETE OR UPDATE ON Detalle_Pedido
+    FOR EACH ROW EXECUTE FUNCTION fn_rn09_actualizar_monto_pedido();
+
+CREATE TRIGGER trg_pedido_monto
+    BEFORE INSERT OR UPDATE OF Monto_Total ON Pedido
+    FOR EACH ROW EXECUTE FUNCTION fn_rn09_validar_monto_pedido();
+
+CREATE TRIGGER trg_reembolso_validar
+    BEFORE INSERT OR UPDATE OF ID_Pedido, Monto_Devuelto ON Reembolso
+    FOR EACH ROW EXECUTE FUNCTION fn_rn11_rn12_validar_reembolso();
+
+CREATE TRIGGER trg_pago_aprobado_insert
+    AFTER INSERT ON Pago
+    FOR EACH ROW WHEN (NEW.Estado_Transaccion = 'Aprobado')
+    EXECUTE FUNCTION fn_rn16_vaciar_carrito();
+
+CREATE TRIGGER trg_pago_aprobado_update
+    AFTER UPDATE OF Estado_Transaccion ON Pago
+    FOR EACH ROW WHEN (NEW.Estado_Transaccion = 'Aprobado'
+                       AND OLD.Estado_Transaccion IS DISTINCT FROM 'Aprobado')
+    EXECUTE FUNCTION fn_rn16_vaciar_carrito();
+
+
+-- ---------------------------------------------------------------------
+-- Compra completa en una sola transacción: convierte el carrito activo
+-- del cliente en un pedido pagado con tarjeta.
+--   1. crea el pedido (con o sin vendedor asesor, RN-07)
+--   2. pasa cada ítem del carrito a una línea, con la mejor oferta vigente
+--      (los triggers calculan el subtotal, descuentan el stock y el total)
+--   3. registra el pago aprobado (el trigger vacía el carrito, RN-16)
+--   4. notifica al cliente (RF-13)
+-- Si cualquier paso falla (p. ej. RN-05 sin stock), no queda nada a medias.
+-- Es SECURITY INVOKER: se ejecuta con los permisos de quien la llama.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION realizar_pedido(
+    p_id_cliente  INT,
+    p_metodo_pago VARCHAR,
+    p_id_vendedor INT DEFAULT NULL)
+RETURNS INT
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_carrito Carrito.ID_Carrito%TYPE;
+    v_pedido  Pedido.ID_Pedido%TYPE;
+BEGIN
+    SELECT c.ID_Carrito INTO v_carrito
+    FROM Carrito c
+    WHERE c.ID_Cliente = p_id_cliente
+      AND c.Estado_Carrito = 'Activo'
+      AND EXISTS (SELECT 1 FROM Item_Carrito ic WHERE ic.ID_Carrito = c.ID_Carrito)
+    ORDER BY c.ID_Carrito DESC
+    LIMIT 1;
+
+    IF v_carrito IS NULL THEN
+        RAISE EXCEPTION 'El cliente % no tiene un carrito activo con productos', p_id_cliente;
+    END IF;
+
+    INSERT INTO Pedido (ID_Cliente, ID_Vendedor, Monto_Total)
+    VALUES (p_id_cliente, p_id_vendedor, 0)
+    RETURNING ID_Pedido INTO v_pedido;
+
+    INSERT INTO Detalle_Pedido (ID_Pedido, ID_Detalle, ID_Prenda, ID_Oferta,
+                                Cantidad_Solicitada, Subtotal)
+    SELECT v_pedido,
+           ROW_NUMBER() OVER (ORDER BY ic.ID_Item_Carrito),
+           ic.ID_Prenda,
+           (SELECT o.ID_Oferta
+              FROM Oferta o
+              JOIN Oferta_Prenda op ON op.ID_Oferta = o.ID_Oferta
+             WHERE op.ID_Prenda = ic.ID_Prenda
+               AND CURRENT_DATE BETWEEN o.Fecha_Inicio AND o.Fecha_Fin
+             ORDER BY o.Porcentaje_Descuento DESC
+             LIMIT 1),
+           ic.Cantidad_Agregada,
+           0   -- lo calcula trg_detalle_10_subtotal
+    FROM Item_Carrito ic
+    WHERE ic.ID_Carrito = v_carrito;
+
+    INSERT INTO Pago (ID_Pedido, Metodo_Pago, Estado_Transaccion)
+    VALUES (v_pedido, p_metodo_pago, 'Aprobado');
+
+    INSERT INTO Notificacion (ID_Usuario, Mensaje, Medio_Envio)
+    VALUES (p_id_cliente, 'Su pedido #' || v_pedido || ' fue registrado y pagado.', 'App');
+
+    RETURN v_pedido;
+END;
+$$;
+
+-- Las funciones son ejecutables por PUBLIC por defecto: se restringen
+REVOKE EXECUTE ON FUNCTION realizar_pedido(INT, VARCHAR, INT) FROM PUBLIC;
+

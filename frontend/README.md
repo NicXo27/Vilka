@@ -1,6 +1,6 @@
 # Vilka · Interfaz React
 
-Panel web para administrar la base de datos **Vilka** (`Vikla_db_9_11.sql`) a través de una API REST hecha con **Spring Boot**.
+Panel web para administrar la base de datos **Vilka** (scripts de `../sql/`) a través de una API REST hecha con **Spring Boot**.
 
 - Listado, búsqueda, ordenamiento, creación, edición y eliminación de las 19 tablas.
 - Formularios generados desde el esquema: listas desplegables para las llaves foráneas, validación de los `CHECK` (precio ≥ 0, stock ≥ 0, contraseña con mayúscula y número, etc.).

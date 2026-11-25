@@ -6,7 +6,15 @@ Marketplace de ropa: proyecto final de **Bases de Datos**. El sitio web sirve pa
 
 ```
 Vilka/
-├── database/   Script SQL: tablas, restricciones, vistas, roles y permisos (Vikla_db_9_11.sql)
+├── sql/        Scripts de la base de datos, en orden de ejecución
+│   ├── 00_drop.sql          borra vistas, tablas y funciones (para recargar desde cero)
+│   ├── 01_schema.sql        tablas, PK y FK con ON DELETE / ON UPDATE
+│   ├── 02_constraints.sql   restricciones CHECK (reglas de negocio)
+│   ├── 03_views.sql         vistas de simplificación, reporte, actualizable y seguridad
+│   ├── 04_seed.sql          datos de prueba
+│   ├── 05_triggers.sql      triggers de reglas de negocio y función realizar_pedido()
+│   ├── 06_dcl.sql           roles, usuarios y permisos mínimos
+│   └── cargar_bd.ps1        crea la base si no existe y ejecuta todo lo anterior
 ├── backend/    API REST en Spring Boot 3.5 (Java 17+, JPA, PostgreSQL)
 └── frontend/   Interfaz web en React + Vite
 ```
@@ -22,12 +30,16 @@ Vilka/
 
 ### 1. Base de datos
 
-Crear la base `vilka` y cargar el script (desde pgAdmin o con `psql`):
+Desde la raíz del repo, con la clave de `postgres` en `PGPASSWORD`:
 
 ```powershell
-psql -U postgres -c "CREATE DATABASE vilka"
-psql -U postgres -d vilka -f database/Vikla_db_9_11.sql
+$env:PGPASSWORD = "tu_clave_de_postgres"
+.\sql\cargar_bd.ps1
 ```
+
+Crea la base `vilka` si no existe y ejecuta los scripts `00` a `06` en una sola transacción: si algo falla, la base queda como estaba. Se puede ejecutar las veces que haga falta para volver a los datos de prueba. Si `psql` no está en el `PATH`, el script lo busca en `C:\Program Files\PostgreSQL\*\bin`.
+
+Sin PowerShell (por ejemplo desde pgAdmin), basta con ejecutar los scripts `sql/00_drop.sql` a `sql/06_dcl.sql` en orden sobre la base `vilka`.
 
 ### 2. Backend (puerto 8080)
 
