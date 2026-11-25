@@ -28,15 +28,16 @@ public class ApiExceptionHandler {
             Map.entry("chk_fecha_registro", "La fecha de registro debe ser posterior al 2026-10-01"),
             Map.entry("chk_reputacion_promedio", "La reputación no puede ser negativa"),
             Map.entry("chk_comisiones_acumuladas", "Las comisiones no pueden ser negativas"),
-            Map.entry("chk_precio", "El precio no puede ser negativo"),
+            Map.entry("chk_precio", "RN-03: el precio debe ser mayor que 0"),
             Map.entry("chk_stock", "El stock no puede ser negativo"),
-            Map.entry("chk_porcentaje_descuento", "El porcentaje de descuento debe ser mayor que 0"),
+            Map.entry("chk_porcentaje_descuento", "RN-14: el porcentaje de descuento debe estar entre 1 y 100"),
+            Map.entry("chk_oferta_fechas", "RN-15: la fecha de inicio de la oferta no puede ser posterior a la fecha de fin"),
             Map.entry("chk_cantidad_agregada", "La cantidad agregada debe ser mayor que 0"),
-            Map.entry("chk_puntuacion", "La puntuación no puede ser negativa"),
+            Map.entry("chk_puntuacion", "RN-10: la puntuación debe estar entre 1 y 5"),
             Map.entry("chk_monto_total", "El monto total no puede ser negativo"),
             Map.entry("chk_cantidad_solicitada", "La cantidad solicitada debe ser mayor que 0"),
             Map.entry("chk_subtotal", "El subtotal no puede ser negativo"),
-            Map.entry("chk_puntaje", "El puntaje no puede ser negativo"),
+            Map.entry("chk_puntaje", "RN-10: el puntaje debe estar entre 1 y 5"),
             Map.entry("chk_monto_devuelto", "El monto devuelto no puede ser negativo"));
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -67,6 +68,8 @@ public class ApiExceptionHandler {
             case "23503" -> m.getMessage() != null && m.getMessage().contains("update or delete")
                     ? "No se puede eliminar: hay registros en la tabla \"" + tablaReferenciante(m) + "\" que dependen de este" + detalle
                     : "El registro relacionado no existe (llave foránea)" + detalle;
+            // ON DELETE RESTRICT usa su propio código (restrict_violation), no 23503
+            case "23001" -> "No se puede eliminar: hay registros en la tabla \"" + tablaReferenciante(m) + "\" que dependen de este" + detalle;
             case "23505" -> "Ya existe un registro con ese valor único" + detalle;
             case "23514" -> CHECKS.getOrDefault(m.getConstraint(), "No cumple la restricción " + m.getConstraint());
             case "23502" -> "El campo \"" + m.getColumn() + "\" es obligatorio";

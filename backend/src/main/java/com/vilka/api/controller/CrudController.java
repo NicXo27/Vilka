@@ -72,13 +72,21 @@ public abstract class CrudController<T, ID> {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe " + nombre + " con esa clave primaria");
             }
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(repo.saveAndFlush(entidad));
+        return ResponseEntity.status(HttpStatus.CREATED).body(releer(repo.saveAndFlush(entidad)));
     }
 
     protected T actualizar(ID id, T cambios) {
         T actual = repo.findById(id).orElseThrow(() -> noEncontrado());
         BeanUtils.copyProperties(cambios, actual, camposIgnorados(cambios).toArray(String[]::new));
-        return repo.saveAndFlush(actual);
+        return releer(repo.saveAndFlush(actual));
+    }
+
+    /**
+     * Vuelve a leer el registro de la BD: los triggers pueden haber cambiado
+     * columnas (Monto_Total, Subtotal...) que la entidad en memoria no refleja.
+     */
+    private T releer(T guardado) {
+        return repo.findById(idDe(guardado)).orElse(guardado);
     }
 
     protected void eliminar(ID id) {

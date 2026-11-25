@@ -9,7 +9,8 @@ import org.springframework.web.bind.annotation.*;
 public class PedidoController extends SimpleCrudController<Pedido> {
 
     public PedidoController(PedidoRepository repo) {
-        super(repo, "el pedido", true, "idPedido", "fechaPedido");
+        // montoTotal lo calcula la BD (RN-09): nunca se copia desde el body
+        super(repo, "el pedido", true, "idPedido", "fechaPedido", "montoTotal");
     }
 
     @Override
