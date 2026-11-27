@@ -28,13 +28,16 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vilka_inventario') THEN
         CREATE USER vilka_inventario PASSWORD 'cambiar_esta_clave';   -- gestor de catálogo
     END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vilka_admin') THEN
+        CREATE USER vilka_admin      PASSWORD 'cambiar_esta_clave';   -- panel de administración
+    END IF;
 END
 $$;
 
 GRANT rol_lectura TO vilka_reportes;
- 
+
 -- Todos necesitan poder "entrar" al esquema public
-GRANT USAGE ON SCHEMA public TO vilka_app, rol_lectura, vilka_inventario;
+GRANT USAGE ON SCHEMA public TO vilka_app, rol_lectura, vilka_inventario, vilka_admin;
  
  
 -- ---------------------------------------------------------------------
@@ -85,7 +88,9 @@ GRANT USAGE ON SEQUENCE
 TO vilka_app;
  
 -- 2.7 Vistas que usa la app
-GRANT SELECT ON v_detalle_pedidos_cliente, v_prendas_disponibles TO vilka_app;
+--     v_vendedor_publico: la tienda muestra la reputación del vendedor (RF-05)
+--     sin acceso a la tabla Vendedor, que guarda las comisiones.
+GRANT SELECT ON v_detalle_pedidos_cliente, v_prendas_disponibles, v_vendedor_publico TO vilka_app;
 
 -- 2.8 Compra completa en una transacción (RN-05, RN-09, RN-16)
 GRANT EXECUTE ON FUNCTION realizar_pedido(INT, VARCHAR, INT) TO vilka_app;
@@ -100,9 +105,13 @@ GRANT EXECUTE ON FUNCTION realizar_pedido(INT, VARCHAR, INT) TO vilka_app;
 -- 3. Solo lectura (rol_lectura → vilka_reportes): solo vistas
 --    Ninguna tabla base: Usuario guarda Contrasenia, Correo y Telefono.
 -- ---------------------------------------------------------------------
+--    v_prendas_disponibles y v_vendedor_publico no tienen datos sensibles:
+--    el analista las necesita para los reportes de inventario y de vendedores.
 GRANT SELECT ON v_reporte_ventas_categoria,
             	v_detalle_pedidos_cliente,
-            	v_cliente_seguridad
+            	v_cliente_seguridad,
+            	v_prendas_disponibles,
+            	v_vendedor_publico
 TO rol_lectura;
  
  
@@ -120,6 +129,18 @@ GRANT USAGE ON SEQUENCE categoria_id_categoria_seq,
                     	oferta_id_oferta_seq
 TO vilka_inventario;
 GRANT SELECT ON v_reporte_ventas_categoria, v_prendas_disponibles TO vilka_inventario;
+
+
+-- ---------------------------------------------------------------------
+-- 5. Panel de administración (vilka_admin)
+--    Lo usa el panel que gestiona las 19 tablas: lee y modifica datos,
+--    pero NO es superusuario ni dueño de las tablas. No puede crear,
+--    alterar ni borrar tablas, desactivar triggers ni cambiar permisos,
+--    así que las reglas de negocio (CHECK, FK y triggers) se le aplican
+--    igual que a la tienda.
+-- ---------------------------------------------------------------------
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO vilka_admin;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO vilka_admin;
 
 
 

@@ -10,6 +10,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.Map;
 
@@ -50,11 +51,18 @@ public class ApiExceptionHandler {
         return cuerpo(HttpStatus.BAD_REQUEST, "El cuerpo de la petición no es un JSON válido o tiene tipos incorrectos");
     }
 
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Map<String, Object>> rutaInexistente(NoResourceFoundException e) {
+        return cuerpo(HttpStatus.NOT_FOUND, "No existe la ruta /" + e.getResourcePath());
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> general(Exception e) {
         PSQLException pg = buscarCausa(e);
         if (pg != null && pg.getServerErrorMessage() != null) {
-            return cuerpo(HttpStatus.CONFLICT, traducir(pg));
+            // 42501: el rol de la conexión no tiene ese permiso (sql/06_dcl.sql)
+            HttpStatus status = "42501".equals(pg.getSQLState()) ? HttpStatus.FORBIDDEN : HttpStatus.CONFLICT;
+            return cuerpo(status, traducir(pg));
         }
         log.error("Error no controlado", e);
         return cuerpo(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno: " + e.getMessage());

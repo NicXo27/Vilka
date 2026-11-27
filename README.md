@@ -45,11 +45,20 @@ Sin PowerShell (por ejemplo desde pgAdmin), basta con ejecutar los scripts `sql/
 
 ```powershell
 cd backend
-$env:DB_PASSWORD = "tu_clave_de_postgres"
 .\mvnw.cmd spring-boot:run
 ```
 
-Variables opcionales: `DB_URL` (por defecto `jdbc:postgresql://localhost:5432/vilka`) y `DB_USER` (por defecto `postgres`).
+El backend **no usa el superusuario `postgres`**: abre una conexión por cada rol de `sql/06_dcl.sql`, y cada parte de la API trabaja solo con los permisos de su rol.
+
+| Parte de la API | Rol de PostgreSQL | Qué puede hacer |
+|---|---|---|
+| `/api/{tabla}` (panel de administración) | `vilka_admin` | Leer y modificar datos de todas las tablas. No puede borrar tablas, desactivar triggers ni cambiar permisos |
+| `/api/tienda/...` (tienda) | `vilka_app` | Lo mínimo de la tienda: catálogo, vista pública de vendedores, `realizar_pedido()` |
+| `/api/reportes/...` | `vilka_reportes` | Solo leer vistas, nunca tablas base |
+
+`GET /api/conexiones` muestra con qué rol entra cada conexión.
+
+Las claves por defecto son las de ejemplo de `06_dcl.sql`. Si las cambias en la BD, pásalas con `DB_ADMIN_PASSWORD`, `DB_APP_PASSWORD` y `DB_REPORTES_PASSWORD`. `DB_URL` cambia la base (por defecto `jdbc:postgresql://localhost:5432/vilka`).
 
 ### 3. Frontend (puerto 5173)
 
