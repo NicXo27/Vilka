@@ -1,83 +1,114 @@
-Planeación:
+# 🛍️ Vilka — Marketplace de Ropa
 
-Tienda (cliente)
+Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`localhost`) el funcionamiento integral de una base de datos **PostgreSQL** (restricciones, vistas, triggers, funciones transaccionales y roles DCL), conectada a una API REST en **Spring Boot** y una interfaz web en **React**.
 
-✅ Vitrina con filtros (categoría, talla, disponibles, oferta)
-✅ Agregar al carrito
-✅ Detalle de producto con reseñas y reputación del vendedor (Juli, PR #2)
-🟡 Lista de deseos: se agrega desde el detalle, falta una página propia
-⬜ Página del carrito y pago (autónoma o con asesor, con tarjeta)
-⬜ Mis pedidos
-⬜ Pedir reembolso
-⬜ Calificar al vendedor
-⬜ Notificaciones
-⬜ Mi perfil
+| Capa | Tecnología | Puerto / Ubicación |
+| :--- | :--- | :--- |
+| **Base de datos** | PostgreSQL 18 | `localhost:5432` (BD: `vilka`) |
+| **Backend** | Spring Boot 3.5 (Java 17+, JPA) | `http://localhost:8080` |
+| **Frontend** | React + Vite | `http://localhost:5173` |
 
-Panel del vendedor
+---
 
-⬜ Sus ventas asesoradas y comisiones
-⬜ Crear y administrar sus ofertas
-⬜ Ver su reputación y calificaciones
-⬜ Rol vilka_vendedor y sus endpoints
+## 📊 Planeación y Estado del Proyecto
 
-Panel de gerencia
+**Avance general:** `7 completadas` · `2 en curso` · `14 pendientes`
 
-✅ CRUD de las 19 tablas
-✅ Reportes con las 4 vistas
-⬜ Inventario con el rol vilka_inventario
-⬜ Reportes de más vendidos, vendedor más solicitado y % asesoradas vs. autónomas
-⬜ Registro de auditoría
+| Módulo | Completadas | En curso | Pendientes |
+| :--- | :---: | :---: | :---: |
+| **Tienda (cliente)** | 3 | 1 | 6 |
+| **Panel del vendedor** | 0 | 0 | 4 |
+| **Panel de gerencia** | 2 | 0 | 3 |
+| **Acceso y roles** | 2 | 1 | 1 |
 
-Acceso y roles
+### 1. Tienda (Cliente)
 
-✅ Login y registro por rol (Dalonxon, PR #1)
-✅ Backend con una conexión por rol de PostgreSQL
-⬜ Mostrar y proteger cada módulo según el rol (hoy cualquiera ve el CRUD del admin)
-⬜ Contraseñas con BCrypt (hoy se comparan en texto plano)
+| Estado | Funcionalidad | Detalle / Responsable |
+| :---: | :--- | :--- |
+| ✅ | **Vitrina con filtros** | Categoría, talla, disponibles y oferta |
+| ✅ | **Agregar al carrito** | Operativo desde tienda y detalle |
+| ✅ | **Detalle de producto** | Incluye reseñas y reputación del vendedor *(Juli, PR #2)* |
+| 🟡 | **Lista de deseos** | Se agrega desde el detalle; falta crear su página propia |
+| ⬜ | **Página del carrito y pago** | Compra autónoma o con asesor, pago con tarjeta |
+| ⬜ | **Mis pedidos** | Historial y estado de compras del cliente |
+| ⬜ | **Pedir reembolso** | Solicitud sobre pedidos elegibles |
+| ⬜ | **Calificar al vendedor** | Puntuación tras compra asesorada |
+| ⬜ | **Notificaciones** | Bandeja de avisos al usuario |
+| ⬜ | **Mi perfil** | Consulta y edición de datos del cliente |
 
+### 2. Panel del Vendedor
 
-# Vilka
+| Estado | Funcionalidad | Detalle / Responsable |
+| :---: | :--- | :--- |
+| ⬜ | **Ventas asesoradas y comisiones** | Consulta de pedidos gestionados y ganancias |
+| ⬜ | **Gestión de ofertas** | Crear y administrar descuentos vigentes |
+| ⬜ | **Reputación y calificaciones** | Visualización de promedio y reseñas recibidas |
+| ⬜ | **Rol `vilka_vendedor` y endpoints** | Permisos DCL en BD y rutas dedicadas en API |
 
-Marketplace de ropa: proyecto final de **Bases de Datos**. El sitio web sirve para demostrar el funcionamiento de la base de datos PostgreSQL; las consultas se hacen desde una API **Spring Boot** y la interfaz es **React**. Todo corre en `localhost`.
+### 3. Panel de Gerencia
 
-## Estructura
+| Estado | Funcionalidad | Detalle / Responsable |
+| :---: | :--- | :--- |
+| ✅ | **CRUD de las 19 tablas** | Administración completa de entidades |
+| ✅ | **Reportes con las 4 vistas** | Consultas sobre vistas SQL |
+| ⬜ | **Inventario con `vilka_inventario`** | Control de stock usando su rol específico |
+| ⬜ | **Reportes analíticos adicionales** | Más vendidos, vendedor más solicitado y % asesoradas vs. autónomas |
+| ⬜ | **Registro de auditoría** | Historial de cambios sobre tablas críticas |
 
-```
+### 4. Acceso y Roles
+
+| Estado | Funcionalidad | Detalle / Responsable |
+| :---: | :--- | :--- |
+| ✅ | **Login y registro por rol** | Autenticación por tipo de usuario *(Dalonxon, PR #1)* |
+| ✅ | **Conexión por rol en Backend** | Pools separados por rol de PostgreSQL |
+| 🟡 | **Protección de módulos por rol** | Restringir vistas según rol *(Julian revisando sistema de roles)* |
+| ⬜ | **Contraseñas con BCrypt** | Reemplazar comparación en texto plano por hash seguro |
+
+---
+
+## 📁 Estructura del Proyecto
+
+```text
 Vilka/
-├── sql/        Scripts de la base de datos, en orden de ejecución
-│   ├── 00_drop.sql          borra vistas, tablas y funciones (para recargar desde cero)
-│   ├── 01_schema.sql        tablas, PK y FK con ON DELETE / ON UPDATE
-│   ├── 02_constraints.sql   restricciones CHECK (reglas de negocio)
-│   ├── 03_views.sql         vistas de simplificación, reporte, actualizable y seguridad
-│   ├── 04_seed.sql          datos de prueba
-│   ├── 05_triggers.sql      triggers de reglas de negocio y función realizar_pedido()
-│   ├── 06_dcl.sql           roles, usuarios y permisos mínimos
-│   └── cargar_bd.ps1        crea la base si no existe y ejecuta todo lo anterior
-├── backend/    API REST en Spring Boot 3.5 (Java 17+, JPA, PostgreSQL)
-└── frontend/   Interfaz web en React + Vite
+├── sql/                     # Scripts de la base de datos, en orden de ejecución
+│   ├── 00_drop.sql          # Borra vistas, tablas y funciones (para recargar desde cero)
+│   ├── 01_schema.sql        # Tablas, PK y FK con ON DELETE / ON UPDATE
+│   ├── 02_constraints.sql   # Restricciones CHECK (reglas de negocio)
+│   ├── 03_views.sql         # Vistas de simplificación, reporte, actualizable y seguridad
+│   ├── 04_seed.sql          # Datos de prueba
+│   ├── 05_triggers.sql      # Triggers de reglas de negocio y función realizar_pedido()
+│   ├── 06_dcl.sql           # Roles, usuarios y permisos mínimos
+│   └── cargar_bd.ps1        # Crea la base si no existe y ejecuta todo lo anterior
+├── backend/                 # API REST en Spring Boot 3.5 (Java 17+, JPA, PostgreSQL)
+└── frontend/                # Interfaz web en React + Vite
 ```
 
-## Requisitos
+---
 
-- PostgreSQL (probado con la versión 18)
-- Java 17 o superior
-- Node.js 18 o superior
-- Maven **no** hace falta: el backend trae el Maven Wrapper (`mvnw` / `mvnw.cmd`)
+## ⚙️ Requisitos
 
-## Cómo ejecutarlo
+* **PostgreSQL:** versión 18 (o compatible).
+* **Java:** JDK 17 o superior.
+* **Node.js:** versión 18 o superior.
+* **Maven:** **no** es necesario instalarlo; el backend incluye el Maven Wrapper (`mvnw` / `mvnw.cmd`).
+
+---
+
+## 🚀 Cómo ejecutarlo
 
 ### 1. Base de datos
 
-Desde la raíz del repo, con la clave de `postgres` en `PGPASSWORD`:
+Desde la raíz del repositorio en PowerShell, asignando tu contraseña de `postgres` en `PGPASSWORD`:
 
 ```powershell
 $env:PGPASSWORD = "tu_clave_de_postgres"
 .\sql\cargar_bd.ps1
 ```
 
-Crea la base `vilka` si no existe y ejecuta los scripts `00` a `06` en una sola transacción: si algo falla, la base queda como estaba. Se puede ejecutar las veces que haga falta para volver a los datos de prueba. Si `psql` no está en el `PATH`, el script lo busca en `C:\Program Files\PostgreSQL\*\bin`.
-
-Sin PowerShell (por ejemplo desde pgAdmin), basta con ejecutar los scripts `sql/00_drop.sql` a `sql/06_dcl.sql` en orden sobre la base `vilka`.
+* Crea la base `vilka` si no existe y ejecuta los scripts `00` a `06` en una sola transacción (si algo falla, la base permanece intacta).
+* Puedes ejecutarlo las veces que necesites para restaurar los datos de prueba.
+* Si `psql` no está en el `PATH`, el script lo busca automáticamente en `C:\Program Files\PostgreSQL\*\bin`.
+* **Alternativa sin PowerShell (pgAdmin):** ejecuta los archivos `sql/00_drop.sql` a `sql/06_dcl.sql` en orden sobre la base `vilka`.
 
 ### 2. Backend (puerto 8080)
 
@@ -86,17 +117,16 @@ cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
-El backend **no usa el superusuario `postgres`**: abre una conexión por cada rol de `sql/06_dcl.sql`, y cada parte de la API trabaja solo con los permisos de su rol.
+El backend **no utiliza el superusuario `postgres`**: abre una conexión independiente por cada rol definido en `sql/06_dcl.sql`, restringiendo cada módulo de la API a los permisos de su rol:
 
-| Parte de la API | Rol de PostgreSQL | Qué puede hacer |
-|---|---|---|
-| `/api/{tabla}` (panel de administración) | `vilka_admin` | Leer y modificar datos de todas las tablas. No puede borrar tablas, desactivar triggers ni cambiar permisos |
-| `/api/tienda/...` (tienda) | `vilka_app` | Lo mínimo de la tienda: catálogo, vista pública de vendedores, `realizar_pedido()` |
-| `/api/reportes/...` | `vilka_reportes` | Solo leer vistas, nunca tablas base |
+| Parte de la API | Rol de PostgreSQL | Permisos y alcance |
+| :--- | :--- | :--- |
+| `/api/{tabla}` *(administración)* | `vilka_admin` | Lee y modifica datos de todas las tablas. No puede borrar tablas, desactivar triggers ni alterar permisos |
+| `/api/tienda/...` *(tienda)* | `vilka_app` | Operaciones mínimas de cliente: catálogo, vista pública de vendedores y `realizar_pedido()` |
+| `/api/reportes/...` *(reportes)* | `vilka_reportes` | Solo lectura sobre vistas; sin acceso a tablas base |
 
-`GET /api/conexiones` muestra con qué rol entra cada conexión.
-
-Las claves por defecto son las de ejemplo de `06_dcl.sql`. Si las cambias en la BD, pásalas con `DB_ADMIN_PASSWORD`, `DB_APP_PASSWORD` y `DB_REPORTES_PASSWORD`. `DB_URL` cambia la base (por defecto `jdbc:postgresql://localhost:5432/vilka`).
+* **Verificación de conexiones:** consulta `GET /api/conexiones` para comprobar con qué rol entra cada pool.
+* **Variables de entorno opcionales:** si cambias las claves por defecto de `06_dcl.sql`, pásalas mediante `DB_ADMIN_PASSWORD`, `DB_APP_PASSWORD` y `DB_REPORTES_PASSWORD`. Para cambiar la ruta de conexión usa `DB_URL` (por defecto `jdbc:postgresql://localhost:5432/vilka`).
 
 ### 3. Frontend (puerto 5173)
 
@@ -106,6 +136,6 @@ npm install
 npm run dev
 ```
 
-Abrir http://localhost:5173. Para usar la API real en lugar de los datos simulados, poner `VITE_USE_MOCK=false` en `frontend/.env`.
-
-Los detalles de la API (endpoints, formato JSON, errores) están en [frontend/README.md](frontend/README.md).
+* Abre `http://localhost:5173` en el navegador.
+* Para conectarte a la API real de Spring Boot en lugar de los datos simulados, configura `VITE_USE_MOCK=false` en `frontend/.env`.
+* Consulta los detalles de endpoints, formatos JSON y manejo de errores en [frontend/README.md](frontend/README.md).
