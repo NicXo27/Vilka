@@ -47,6 +47,78 @@ const keyPath = (t, row) => pkOf(t, row).map(encodeURIComponent).join('/');
 // Ejecuta la llamada simulada como promesa para que los errores lleguen igual
 const run = (fn) => { try { return Promise.resolve(fn()); } catch (e) { return Promise.reject(e); } };
 
+async function mockProductos() {
+  const [prendas, categorias, ofertas, ofertasPrendas, resenias] = await Promise.all(
+    ['prendas', 'categorias', 'ofertas', 'ofertasPrendas', 'resenias'].map((k) => mock.list(k)),
+  );
+  const hoy = new Date().toISOString().slice(0, 10);
+  return prendas.map((p) => {
+    const cat = categorias.find((c) => c.idCategoria === p.idCategoria);
+    const oferta = ofertas
+      .filter((o) => o.fechaInicio <= hoy && hoy <= o.fechaFin
+        && ofertasPrendas.some((op) => op.idOferta === o.idOferta && op.idPrenda === p.idPrenda))
+      .sort((a, b) => b.porcentajeDescuento - a.porcentajeDescuento)[0];
+    const rs = resenias.filter((r) => r.idPrenda === p.idPrenda);
+    const descuento = oferta ? Number(oferta.porcentajeDescuento) : null;
+    return {
+      ...p,
+      disponible: p.stock > 0,
+      categoria: cat?.nombreCategoria ?? '—',
+      idOferta: oferta?.idOferta ?? null,
+      descuento,
+      ofertaHasta: oferta?.fechaFin ?? null,
+      precioFinal: Math.round(p.precio * (1 - (descuento || 0) / 100) * 100) / 100,
+      calificacion: rs.length ? Math.round((rs.reduce((s, r) => s + r.puntuacion, 0) / rs.length) * 10) / 10 : null,
+      totalResenias: rs.length,
+    };
+  });
+}
+
+async function mockCarritoActivo(idCliente, crear) {
+  const carritos = await mock.list('carritos');
+  const activo = carritos.filter((c) => c.idCliente === idCliente && c.estadoCarrito === 'Activo')
+    .sort((a, b) => b.idCarrito - a.idCarrito)[0];
+  if (activo || !crear) return activo || null;
+  return mock.create('carritos', { idCliente, estadoCarrito: 'Activo' });
+}
+
+async function mockResumen(idCarrito) {
+  const items = (await mock.list('itemsCarrito')).filter((i) => i.idCarrito === idCarrito);
+  return { idCarrito, unidades: items.reduce((s, i) => s + i.cantidadAgregada, 0) };
+}
+
+async function mockCarrito(idCliente) {
+  const c = await mockCarritoActivo(idCliente, false);
+  return c ? mockResumen(c.idCarrito) : { idCarrito: 0, unidades: 0 };
+}
+
+async function mockAgregarAlCarrito(idCliente, idPrenda, cantidad) {
+  const clientes = await mock.list('clientes');
+  if (!clientes.some((c) => c.idCliente === idCliente)) throw new Error('Solo los clientes pueden comprar');
+  const prenda = (await mock.list('prendas')).find((p) => p.idPrenda === idPrenda);
+  if (!prenda) throw new Error('La prenda no existe');
+  const carrito = await mockCarritoActivo(idCliente, true);
+  const items = (await mock.list('itemsCarrito')).filter((i) => i.idCarrito === carrito.idCarrito);
+  const item = items.find((i) => i.idPrenda === idPrenda);
+  const ya = item ? item.cantidadAgregada : 0;
+  if (ya + cantidad > prenda.stock) {
+    throw new Error(prenda.stock === 0
+      ? 'La prenda está agotada'
+      : `Solo hay ${prenda.stock} unidades en stock y ya tienes ${ya} en el carrito`);
+  }
+  if (item) {
+    await mock.update('itemsCarrito', item, { ...item, cantidadAgregada: ya + cantidad });
+  } else {
+    await mock.create('itemsCarrito', {
+      idCarrito: carrito.idCarrito,
+      idItemCarrito: items.reduce((m, i) => Math.max(m, i.idItemCarrito), 0) + 1,
+      idPrenda,
+      cantidadAgregada: cantidad,
+    });
+  }
+  return mockResumen(carrito.idCarrito);
+}
+
 export const api = {
   list: (tKey) =>
     USE_MOCK ? run(() => mock.list(tKey)) : http('GET', TABLES[tKey].endpoint),
@@ -66,6 +138,20 @@ export const api = {
 
   view: (vKey) =>
     USE_MOCK ? run(() => mock.view(vKey)) : http('GET', VIEWS[vKey].endpoint),
+  // Vitrina de la tienda: GET /api/tienda/productos (rol vilka_app).
+  // En modo simulado se arma con las mismas reglas que la consulta SQL.
+  productos: () =>
+    USE_MOCK ? mockProductos() : http('GET', 'tienda/productos'),
+
+  // Carrito del cliente: POST /api/tienda/carrito/items y GET /api/tienda/carrito/{idCliente}
+  agregarAlCarrito: (idCliente, idPrenda, cantidad = 1) =>
+    USE_MOCK
+      ? mockAgregarAlCarrito(idCliente, idPrenda, cantidad)
+      : http('POST', 'tienda/carrito/items', { idCliente, idPrenda, cantidad }),
+
+  carrito: (idCliente) =>
+    USE_MOCK ? mockCarrito(idCliente) : http('GET', `tienda/carrito/${idCliente}`),
+
   login: (credenciales) =>
     USE_MOCK
       ? run(() => {

@@ -1,0 +1,100 @@
+/* ---------- página de productos (vitrina) */
+.prod-resumen { display: flex; gap: 0.5rem; margin: 0; }
+.prod-resumen div { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.8rem; min-width: 84px; }
+.prod-resumen dt { font-size: 0.72rem; color: var(--muted); }
+.prod-resumen dd { margin: 0; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.prod-toolbar { display: flex; flex-wrap: wrap; gap: 0.7rem 1rem; align-items: center; padding: 0.75rem 0.9rem; margin-bottom: 0.8rem; }
+.prod-search { flex: 1 1 260px; }
+.prod-selects { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+.prod-selects label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.83rem; color: var(--muted); }
+.prod-selects select { font: inherit; font-size: 0.88rem; color: var(--text); padding: 0.45rem 0.55rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.prod-toggles { display: flex; gap: 0.9rem; flex-wrap: wrap; }
+.prod-check { display: flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; cursor: pointer; white-space: nowrap; }
+
+.prod-chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.chip {
+  font: inherit; font-size: 0.85rem; padding: 0.35rem 0.75rem; border-radius: 99px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  display: inline-flex; gap: 0.4rem; align-items: center;
+}
+.chip span { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip:hover { border-color: #cbc6bd; }
+.chip.active { background: var(--side); border-color: var(--side); color: #fff; }
+.chip.active span { color: var(--side-text); }
+
+.prod-count { display: flex; gap: 0.8rem; align-items: center; margin: 0 0 0.6rem; }
+.link-btn { all: unset; cursor: pointer; color: var(--accent); font-weight: 600; font-size: 0.83rem; }
+.link-btn:hover { text-decoration: underline; }
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+.prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.prod-fuente { margin-top: 1.4rem; }
+
+/* ---------- tarjeta */
+.pc { overflow: hidden; display: flex; flex-direction: column; transition: box-shadow 0.15s, transform 0.15s; }
+.pc:hover { box-shadow: 0 8px 22px rgba(30, 25, 18, 0.09); transform: translateY(-2px); }
+.pc-media { position: relative; aspect-ratio: 4 / 3; display: grid; place-items: center; }
+.pc-silueta { width: 46%; height: auto; }
+.pc-badges { position: absolute; top: 0.6rem; left: 0.6rem; display: flex; gap: 0.35rem; }
+.pc-badge { font-size: 0.75rem; font-weight: 700; padding: 0.18rem 0.5rem; border-radius: 6px; }
+.pc-badge-oferta { background: var(--accent); color: #fff; }
+.pc-badge-agotado { background: rgba(20, 18, 15, 0.78); color: #fff; }
+.pc-id { position: absolute; bottom: 0.5rem; right: 0.6rem; font-size: 0.7rem; font-family: ui-monospace, Consolas, monospace; padding: 0.1rem 0.4rem; border-radius: 4px; background: rgba(255, 255, 255, 0.78); color: var(--muted); }
+
+.pc-body { padding: 0.8rem 0.9rem 0.9rem; display: flex; flex-direction: column; gap: 0.3rem; flex: 1; }
+.pc-cat { margin: 0; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; }
+.pc-nombre { margin: 0; font-size: 1rem; line-height: 1.25; }
+.pc-variante { margin: 0; font-size: 0.84rem; color: var(--muted); display: flex; align-items: center; gap: 0.4rem; }
+.pc-dot { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.18); flex-shrink: 0; }
+.pc-rating { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.82rem; }
+.pc-rating-num { font-weight: 600; }
+.pc-sin-resenas { font-size: 0.8rem; color: var(--muted); }
+
+.pc-foot { margin-top: auto; padding-top: 0.5rem; display: flex; justify-content: space-between; align-items: flex-end; gap: 0.5rem; }
+.pc-precios { display: flex; flex-direction: column; }
+.pc-precio { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.pc-precio-antes { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pc-stock { font-size: 0.76rem; color: var(--ok); font-weight: 600; white-space: nowrap; }
+.pc-stock.warn { color: var(--warn); }
+.pc-stock.bad { color: var(--bad); }
+.pc-oferta-hasta { margin: 0; font-size: 0.74rem; color: var(--accent); }
+
+.pc-agotado .pc-media { filter: grayscale(0.85) opacity(0.65); }
+.pc-agotado .pc-precio { color: var(--muted); }
+
+.pc-skeleton { min-height: 300px; background: linear-gradient(90deg, #efece7 0%, #f7f5f2 50%, #efece7 100%); background-size: 200% 100%; animation: pc-shimmer 1.2s infinite; }
+@keyframes pc-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pc, .pc-skeleton { transition: none; animation: none; }
+  .pc:hover { transform: none; }
+}
+
+@media (max-width: 860px) {
+  .prod-resumen { width: 100%; }
+  .prod-resumen div { flex: 1; }
+  .prod-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.7rem; }
+}
+
+/* ---------- acceso / sesión */
+.prod-acceso { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem 1.2rem; flex-wrap: wrap; padding: 0.85rem 1.1rem; margin-bottom: 0.9rem; border-left: 4px solid var(--accent); }
+.prod-acceso p { margin: 0.15rem 0 0; }
+.prod-acceso-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.prod-acceso .btn { text-decoration: none; }
+.prod-carrito { font-size: 0.9rem; background: var(--accent-soft); color: var(--accent); padding: 0.4rem 0.8rem; border-radius: 99px; white-space: nowrap; }
+.prod-aviso { position: fixed; bottom: 1rem; right: 1rem; z-index: 100; max-width: min(420px, calc(100vw - 2rem)); padding: 0.7rem 1rem; border-radius: 8px; background: var(--side); color: #fff; font-size: 0.9rem; box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+
+/* ---------- foto y botón de la tarjeta */
+.pc-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pc-credito {
+  position: absolute; left: 0.5rem; bottom: 0.5rem; font-size: 0.66rem; color: #fff; text-decoration: none;
+  background: rgba(20, 18, 15, 0.55); padding: 0.1rem 0.4rem; border-radius: 4px; opacity: 0; transition: opacity 0.15s;
+}
+.pc:hover .pc-credito, .pc-credito:focus-visible { opacity: 1; }
+.pc-badges, .pc-id { z-index: 1; }
+.pc-btn { margin-top: 0.55rem; width: 100%; text-align: center; text-decoration: none; display: block; }
+a.pc-btn { color: var(--text); }
+
+.prod-creditos { margin-top: 0.4rem; }
+.prod-creditos summary { cursor: pointer; }
+.prod-creditos ul { padding-left: 1.1rem; margin: 0.3rem 0 0; columns: 2 260px; }

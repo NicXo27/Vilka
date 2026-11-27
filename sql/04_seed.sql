@@ -95,23 +95,25 @@ INSERT INTO Categoria (ID_Categoria, Nombre_Categoria, ID_Administrador) VALUES
 SELECT setval('categoria_id_categoria_seq', (SELECT MAX(ID_Categoria) FROM Categoria));
 
 -- 7. Prenda (cada fila es una variante de talla y color; Stock = inventario actual)
+--    Fotos: Unsplash (licencia Unsplash, uso libre). Autor y enlace de cada foto en
+--    CREDITOS_IMAGENES.md y frontend/src/data/creditosImagenes.js
 INSERT INTO Prenda (ID_Prenda, ID_Categoria, Nombre, Talla, Color, Precio, Stock, URL_Imagen) VALUES
-(1,  1, 'Camiseta básica',      'M',     'Negro',   45000.00, 20, 'https://tienda.com/img/camiseta-basica-negra.jpg'),
-(2,  2, 'Jean slim',            '32',    'Azul',   120000.00, 15, 'https://tienda.com/img/jean-slim-azul.jpg'),
-(3,  3, 'Chaqueta impermeable', 'L',     'Verde',  250000.00,  8, 'https://tienda.com/img/chaqueta-impermeable-verde.jpg'),
-(4,  4, 'Tenis urbanos',        '41',    'Blanco', 180000.00, 10, 'https://tienda.com/img/tenis-urbanos-blancos.jpg'),
-(5,  5, 'Cinturón de cuero',    'Única', 'Café',    35000.00, 30, 'https://tienda.com/img/cinturon-cuero-cafe.jpg'),
-(6,  1, 'Camiseta estampada',   'S',     'Rojo',    50000.00, 15, 'https://tienda.com/img/camiseta-estampada-roja.jpg'),
-(7,  1, 'Camiseta básica',      'L',     'Blanco',  45000.00,  0, 'https://tienda.com/img/camiseta-basica-blanca.jpg'),
-(8,  1, 'Polo clásico',         'M',     'Azul',    65000.00, 12, 'https://tienda.com/img/polo-clasico-azul.jpg'),
-(9,  2, 'Jogger',               'M',     'Gris',    85000.00, 18, 'https://tienda.com/img/jogger-gris.jpg'),
-(10, 2, 'Jean slim',            '34',    'Negro',  120000.00,  0, 'https://tienda.com/img/jean-slim-negro.jpg'),
-(11, 3, 'Chaqueta denim',       'M',     'Azul',   160000.00,  6, 'https://tienda.com/img/chaqueta-denim-azul.jpg'),
-(12, 3, 'Buzo con capucha',     'M',     'Negro',   95000.00, 14, 'https://tienda.com/img/buzo-capucha-negro.jpg'),
-(13, 4, 'Botas de cuero',       '40',    'Negro',  230000.00,  5, 'https://tienda.com/img/botas-cuero-negras.jpg'),
-(14, 4, 'Sandalias',            '38',    'Café',    70000.00,  0, 'https://tienda.com/img/sandalias-cafe.jpg'),
-(15, 5, 'Gorra',                'Única', 'Negro',   30000.00, 25, 'https://tienda.com/img/gorra-negra.jpg'),
-(16, 5, 'Bufanda de lana',      'Única', 'Gris',    40000.00,  9, 'https://tienda.com/img/bufanda-lana-gris.jpg');
+(1,  1, 'Camiseta básica',      'M',     'Negro',   45000.00, 20, 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=600&q=70&auto=format&fit=crop'),
+(2,  2, 'Jean slim',            '32',    'Azul',   120000.00, 15, 'https://images.unsplash.com/photo-1714143136372-ddaf8b606da7?w=600&q=70&auto=format&fit=crop'),
+(3,  3, 'Chaqueta impermeable', 'L',     'Verde',  250000.00,  8, 'https://images.unsplash.com/photo-1629353689974-af4d5c70440f?w=600&q=70&auto=format&fit=crop'),
+(4,  4, 'Tenis urbanos',        '41',    'Blanco', 180000.00, 10, 'https://images.unsplash.com/photo-1544441892-794166f1e3be?w=600&q=70&auto=format&fit=crop'),
+(5,  5, 'Cinturón de cuero',    'Única', 'Café',    35000.00, 30, 'https://images.unsplash.com/photo-1624222247344-550fb60583dc?w=600&q=70&auto=format&fit=crop'),
+(6,  1, 'Camiseta estampada',   'S',     'Rojo',    50000.00, 15, 'https://images.unsplash.com/photo-1551799517-eb8f03cb5e6a?w=600&q=70&auto=format&fit=crop'),
+(7,  1, 'Camiseta básica',      'L',     'Blanco',  45000.00,  0, 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=600&q=70&auto=format&fit=crop'),
+(8,  1, 'Polo clásico',         'M',     'Azul',    65000.00, 12, 'https://images.unsplash.com/photo-1604006852748-903fccbc4019?w=600&q=70&auto=format&fit=crop'),
+(9,  2, 'Jogger',               'M',     'Gris',    85000.00, 18, 'https://images.unsplash.com/photo-1588117260148-b47818741c74?w=600&q=70&auto=format&fit=crop'),
+(10, 2, 'Jean slim',            '34',    'Negro',  120000.00,  0, 'https://images.unsplash.com/photo-1718252540617-6ecda2b56b57?w=600&q=70&auto=format&fit=crop'),
+(11, 3, 'Chaqueta denim',       'M',     'Azul',   160000.00,  6, 'https://images.unsplash.com/photo-1611312449408-fcece27cdbb7?w=600&q=70&auto=format&fit=crop'),
+(12, 3, 'Buzo con capucha',     'M',     'Negro',   95000.00, 14, 'https://images.unsplash.com/photo-1513789181297-6f2ec112c0bc?w=600&q=70&auto=format&fit=crop'),
+(13, 4, 'Botas de cuero',       '40',    'Negro',  230000.00,  5, 'https://images.unsplash.com/photo-1534233812932-59b8fa1b780c?w=600&q=70&auto=format&fit=crop'),
+(14, 4, 'Sandalias',            '38',    'Café',    70000.00,  0, 'https://images.unsplash.com/photo-1585120824848-8a5cd41493d2?w=600&q=70&auto=format&fit=crop'),
+(15, 5, 'Gorra',                'Única', 'Negro',   30000.00, 25, 'https://images.unsplash.com/photo-1523380744952-b7e00e6e2ffa?w=600&q=70&auto=format&fit=crop'),
+(16, 5, 'Bufanda de lana',      'Única', 'Gris',    40000.00,  9, 'https://images.unsplash.com/photo-1457545195570-67f207084966?w=600&q=70&auto=format&fit=crop');
 
 SELECT setval('prenda_id_prenda_seq', (SELECT MAX(ID_Prenda) FROM Prenda));
 
