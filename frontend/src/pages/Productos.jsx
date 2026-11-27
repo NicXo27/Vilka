@@ -80,6 +80,7 @@ function TarjetaProducto({ p, usuario, onAgregar, agregando }) {
   return (
     <article className={`pc card ${p.disponible ? '' : 'pc-agotado'}`}>
       <div className="pc-media" style={{ background: `linear-gradient(150deg, ${fondo}, ${fondo}dd)` }}>
+        <Link to={`/producto/${p.idPrenda}`} className="pc-media-link" tabIndex={-1} aria-hidden="true" />
         {fotoOk ? (
           <img className="pc-foto" src={p.urlImagen} alt={`${p.nombre} ${p.color.toLowerCase()}`} loading="lazy"
             onError={() => setFotoOk(false)} />
@@ -102,7 +103,9 @@ function TarjetaProducto({ p, usuario, onAgregar, agregando }) {
 
       <div className="pc-body">
         <p className="pc-cat">{p.categoria}</p>
-        <h3 className="pc-nombre">{p.nombre}</h3>
+        <h3 className="pc-nombre">
+          <Link to={`/producto/${p.idPrenda}`} className="pc-link">{p.nombre}</Link>
+        </h3>
         <p className="pc-variante">
           <span className="pc-dot" style={{ background: fondo }} aria-hidden="true" />
           {p.color} · Talla {p.talla}
