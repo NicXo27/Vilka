@@ -66,4 +66,57 @@ export const api = {
 
   view: (vKey) =>
     USE_MOCK ? run(() => mock.view(vKey)) : http('GET', VIEWS[vKey].endpoint),
+  login: (credenciales) =>
+    USE_MOCK
+      ? run(() => {
+          const users = mock.list('usuario');
+          const u = users.find((x) => x.correo?.toLowerCase() === credenciales.correo?.trim().toLowerCase());
+          if (!u) throw new Error('No existe una cuenta registrada con ese correo');
+          if (u.contrasenia !== credenciales.contrasenia) throw new Error('Contraseña incorrecta');
+          const esAdmin = mock.list('administrador').some((a) => a.id_administrador === u.id_usuario);
+          const esVend = mock.list('vendedor').some((v) => v.id_vendedor === u.id_usuario);
+          const rol = esAdmin ? 'ADMINISTRADOR' : esVend ? 'VENDEDOR' : 'CLIENTE';
+          const carrito = rol === 'CLIENTE'
+            ? mock.list('carrito').find((c) => c.id_cliente === u.id_usuario && c.estado_carrito === 'Activo')
+            : null;
+          return {
+            idUsuario: u.id_usuario,
+            nombre: u.nombre,
+            correo: u.correo,
+            rol,
+            idCarritoActivo: carrito ? carrito.id_carrito : null,
+            mensaje: 'Inicio de sesión exitoso (simulado)',
+          };
+        })
+      : http('POST', 'auth/login', credenciales),
+
+  registro: (datos) =>
+    USE_MOCK
+      ? run(() => {
+          const rol = (datos.rol || 'CLIENTE').toUpperCase();
+          const creado = mock.create('usuario', {
+            nombre: datos.nombre,
+            correo: datos.correo,
+            contrasenia: datos.contrasenia,
+            telefono: datos.telefono || null,
+          });
+          let idCarritoActivo = null;
+          if (rol === 'CLIENTE') {
+            mock.create('cliente', { id_cliente: creado.id_usuario, direccion_envio: datos.direccionEnvio });
+            const car = mock.create('carrito', { id_cliente: creado.id_usuario, estado_carrito: 'Activo' });
+            mock.create('lista_deseos', { id_cliente: creado.id_usuario });
+            idCarritoActivo = car.id_carrito;
+          } else {
+            mock.create('vendedor', { id_vendedor: creado.id_usuario, reputacion_promedio: 0, comisiones_acumuladas: 0 });
+          }
+          return {
+            idUsuario: creado.id_usuario,
+            nombre: creado.nombre,
+            correo: creado.correo,
+            rol,
+            idCarritoActivo,
+            mensaje: 'Cuenta creada correctamente (simulado)',
+          };
+        })
+      : http('POST', 'auth/registro', datos),
 };
