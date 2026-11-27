@@ -55,3 +55,20 @@ SELECT
     c.Direccion_Envio
 FROM Cliente c
 JOIN Usuario u ON c.ID_Cliente = u.ID_Usuario;
+
+-- VISTA: v_vendedor_publico (seguridad)
+-- Lo que la tienda puede mostrar de cada vendedor (RF-05): nombre,
+-- reputación y cuántas calificaciones la respaldan. Oculta las comisiones
+-- y los datos de contacto, así que vilka_app no necesita acceso a la tabla
+-- Vendedor ni a Usuario.
+CREATE OR REPLACE VIEW v_vendedor_publico AS
+SELECT
+    v.ID_Vendedor,
+    u.Nombre AS vendedor_nombre,
+    v.Reputacion_Promedio,
+    COUNT(c.ID_Calificacion) AS total_calificaciones
+FROM Vendedor v
+JOIN Usuario u ON u.ID_Usuario = v.ID_Vendedor
+LEFT JOIN Pedido p ON p.ID_Vendedor = v.ID_Vendedor
+LEFT JOIN Calificacion_Vendedor c ON c.ID_Pedido = p.ID_Pedido
+GROUP BY v.ID_Vendedor, u.Nombre, v.Reputacion_Promedio;

@@ -8,6 +8,7 @@ import TablePage from './pages/TablePage.jsx';
 import Reports from './pages/Reports.jsx';
 import ProductoDetalle from './pages/ProductoDetalle.jsx';
 import Login from './pages/Login.jsx';
+import Productos from './pages/Productos.jsx';
 
 export default function App() {
   const [open, setOpen] = useState(false);
@@ -52,6 +53,10 @@ export default function App() {
           <div className="nav-group">
             <p className="nav-title">Tienda</p>
             <NavLink to="/producto/1" className="nav-link">Producto y reseñas</NavLink>
+          </div>
+          <div className="nav-group">
+            <p className="nav-title">Administración</p>
+            <NavLink to="/panel" className="nav-link">Panel</NavLink>
           </div>
           {GROUPS.map((g) => (
             <div key={g} className="nav-group">
@@ -108,13 +113,15 @@ export default function App() {
 
         <main key={location.pathname}>
           <Routes>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/" element={<Productos usuario={usuario} />} />
+            <Route path="/productos" element={<Productos usuario={usuario} />} />
+            <Route path="/panel" element={<Dashboard />} />
             <Route path="/login" element={<Login usuario={usuario} onAuth={handleAuth} />} />
             <Route path="/producto" element={<ProductoDetalle />} />
             <Route path="/producto/:id" element={<ProductoDetalle />} />
             <Route path="/t/:key" element={<TablePage />} />
             <Route path="/reportes" element={<Reports />} />
-            <Route path="*" element={<Dashboard />} />
+            <Route path="*" element={<Productos usuario={usuario} />} />
           </Routes>
         </main>
       </div>

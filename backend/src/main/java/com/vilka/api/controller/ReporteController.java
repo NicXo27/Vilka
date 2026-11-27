@@ -1,5 +1,6 @@
 package com.vilka.api.controller;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,7 +19,8 @@ public class ReporteController {
 
     private final JdbcTemplate jdbc;
 
-    public ReporteController(JdbcTemplate jdbc) {
+    /** Conexión con el rol vilka_reportes: solo puede leer vistas. */
+    public ReporteController(@Qualifier("reportesJdbc") JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 

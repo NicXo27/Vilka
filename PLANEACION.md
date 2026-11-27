@@ -11,7 +11,7 @@ Documentos de referencia (fuera del repo): `Entrega1_Vikla_020-85.pdf`, `1_Lab_L
 | Fase | Estado |
 |---|---|
 | 0. Repo y entorno | ✅ Hecha (código en el repo, `.gitignore`, Maven Wrapper; 2 commits locales sin push) |
-| 1. Base de datos local + correcciones del SQL | 🟡 En curso: prioridad A del esquema y de los datos hecha (C-01 a C-08, D-01 a D-07, D-09) y scripts unificados en `sql/` (C-14, C-15); faltan permisos (P-01 a P-04) y el resto de prioridad B |
+| 1. Base de datos local + correcciones del SQL | 🟡 En curso: prioridad A hecha (esquema C-01 a C-08, datos D-01 a D-07 y D-09, permisos P-01 y P-02) y scripts unificados en `sql/` (C-14, C-15); falta el resto de prioridad B |
 | 2. Backend Spring Boot | ⬜ |
 | 3. Frontend | ⬜ |
 | 4. Todo en un solo servidor localhost | ⬜ |
@@ -89,10 +89,17 @@ Datos de prueba rehechos (2026-11-24, `sql/04_seed.sql`):
 
 | ID | Prior. | Problema | Corrección propuesta |
 |---|---|---|---|
-| P-01 | A | El backend se conecta como `postgres` (superusuario): los roles nunca se usan en la demo. | Que la tienda use `vilka_app`, los reportes `vilka_reportes` y el panel de inventario `vilka_inventario` (varios *datasources* o perfiles). |
-| P-02 | A | `vilka_app` no tiene SELECT en `Vendedor`, pero RF-05 pide mostrar la reputación del vendedor al cliente. | Vista `v_vendedor_publico` (nombre + reputación, sin comisiones) con GRANT a `vilka_app`. |
-| P-03 | B | No hay rol para el panel del vendedor (objetivo 5 de la Entrega 1) ni para el administrador (CRUD completo). | Crear `vilka_vendedor` (sus ofertas y sus ventas asesoradas) y `vilka_admin` (gestión), o documentar que el admin usa el dueño de la BD. |
+| ✅ P-01 | A | El backend se conecta como `postgres` (superusuario): los roles nunca se usan en la demo. | Que la tienda use `vilka_app`, los reportes `vilka_reportes` y el panel de inventario `vilka_inventario` (varios *datasources* o perfiles). |
+| ✅ P-02 | A | `vilka_app` no tiene SELECT en `Vendedor`, pero RF-05 pide mostrar la reputación del vendedor al cliente. | Vista `v_vendedor_publico` (nombre + reputación, sin comisiones) con GRANT a `vilka_app`. |
+| 🟡 P-03 | B | No hay rol para el panel del vendedor (objetivo 5 de la Entrega 1) ni para el administrador (CRUD completo). | Crear `vilka_vendedor` (sus ofertas y sus ventas asesoradas) y `vilka_admin` (gestión), o documentar que el admin usa el dueño de la BD. |
 | P-04 | B | `vilka_reportes` solo ve 3 vistas: no alcanza para P1–P15. | Crear vistas o funciones para las preguntas y darle GRANT a `rol_lectura`. |
+
+Permisos (2026-11-24):
+- El backend ya no usa `postgres`: `DataSourceConfig` abre una conexión por rol y `GET /api/conexiones` muestra cuál usa cada parte (ninguna es superusuario).
+- Nuevo rol `vilka_admin` (parte de P-03): lee y modifica las 19 tablas, pero no es dueño de ellas. No puede borrar tablas ni desactivar triggers, y las reglas de negocio se le aplican igual que a la tienda (comprobado con `SET ROLE`).
+- Nueva vista `v_vendedor_publico` (P-02), con GRANT a `vilka_app` y `rol_lectura`. También se le dio `v_prendas_disponibles` a `rol_lectura`, porque `/api/reportes/prendas-disponibles` ahora corre con `vilka_reportes` (la vista no tiene datos sensibles).
+- Nuevos endpoints de la tienda con `vilka_app`: `GET /api/tienda/catalogo`, `GET /api/tienda/vendedores` y `POST /api/tienda/pedidos`, que llama a `realizar_pedido` y solo acepta tarjeta.
+- Un permiso denegado (SQLSTATE 42501) ahora responde 403, y una ruta inexistente 404 (antes, 500).
 
 ### Documentos
 
@@ -112,11 +119,11 @@ Datos de prueba rehechos (2026-11-24, `sql/04_seed.sql`):
 2. Aplicar las correcciones de esquema C-01 a C-05, C-13 y C-16.
 3. Triggers y funciones: `realizar_pedido` (C-06), validación de reembolso (C-07), monto total (C-08), reputación (C-09), auditoría (C-12).
 4. Rehacer los datos de prueba (D-01 a D-09) pensando en que P1–P15 den resultados interesantes.
-5. Vistas o funciones para P1–P15 y la vista pública de vendedor (P-02, P-04, C-19).
-6. Ajustar el DCL (P-02, P-03).
+5. Vistas o funciones para P1–P15 (P-04, C-19). ✅ La vista pública de vendedor (P-02) ya está.
+6. Ajustar el DCL: ✅ P-02 y `vilka_admin`; falta `vilka_vendedor` (P-03).
 
 ### Fase 2 — Backend Spring Boot
-- Varios *datasources* por rol (P-01): `vilka_app` para la tienda, `vilka_reportes` para reportes, `vilka_inventario` / `vilka_admin` para los paneles.
+- ✅ Una conexión por rol (P-01): `vilka_admin` (CRUD), `vilka_app` (`/api/tienda`) y `vilka_reportes` (`/api/reportes`). Falta usar `vilka_inventario` en el panel de catálogo y un rol para el panel del vendedor.
 - Endpoint transaccional "realizar pedido", que llame a la función de la BD (C-06).
 - Endpoints `/api/consultas/p1` a `/p15` que devuelvan el resultado **y** el texto SQL.
 - Endpoints de demostración: violar un CHECK, una FK y un permiso, y mostrar el error real de PostgreSQL.

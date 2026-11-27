@@ -5,7 +5,8 @@
 -- los crea solo si no existen.
 -- =====================================================================
 
-DROP VIEW IF EXISTS v_cliente_seguridad,
+DROP VIEW IF EXISTS v_vendedor_publico,
+                    v_cliente_seguridad,
                     v_prendas_disponibles,
                     v_reporte_ventas_categoria,
                     v_detalle_pedidos_cliente;

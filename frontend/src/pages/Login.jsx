@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 
 const SEED_PASS = '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p';
 
 export default function Login({ usuario, onAuth }) {
-  const [modo, setModo] = useState('login'); // 'login' | 'registro'
+  const location = useLocation();
+  // Si se llegó desde la tienda, se vuelve allá después de entrar
+  const destino = location.state?.from || '/';
+  const [modo, setModo] = useState(location.state?.modo === 'registro' ? 'registro' : 'login'); // 'login' | 'registro'
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -29,7 +32,7 @@ export default function Login({ usuario, onAuth }) {
     try {
       const data = await api.login({ correo, contrasenia });
       onAuth(data);
-      navigate('/');
+      navigate(destino);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -51,7 +54,7 @@ export default function Login({ usuario, onAuth }) {
         direccionEnvio,
       });
       onAuth(data);
-      navigate('/');
+      navigate(destino);
     } catch (err) {
       setError(err.message);
     } finally {
