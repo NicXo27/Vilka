@@ -6,6 +6,7 @@ import { resetMock } from './data/mockDb.js';
 import Dashboard from './pages/Dashboard.jsx';
 import TablePage from './pages/TablePage.jsx';
 import Reports from './pages/Reports.jsx';
+import ProductoDetalle from './pages/ProductoDetalle.jsx';
 import Login from './pages/Login.jsx';
 
 export default function App() {
@@ -48,6 +49,10 @@ export default function App() {
           <NavLink to="/login" className="nav-link">
             {usuario ? 'Cambiar cuenta' : 'Iniciar sesión'}
           </NavLink>
+          <div className="nav-group">
+            <p className="nav-title">Tienda</p>
+            <NavLink to="/producto/1" className="nav-link">Producto y reseñas</NavLink>
+          </div>
           {GROUPS.map((g) => (
             <div key={g} className="nav-group">
               <p className="nav-title">{g}</p>
@@ -105,6 +110,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/login" element={<Login usuario={usuario} onAuth={handleAuth} />} />
+            <Route path="/producto" element={<ProductoDetalle />} />
+            <Route path="/producto/:id" element={<ProductoDetalle />} />
             <Route path="/t/:key" element={<TablePage />} />
             <Route path="/reportes" element={<Reports />} />
             <Route path="*" element={<Dashboard />} />
