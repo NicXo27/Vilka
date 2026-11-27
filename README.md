@@ -1,3 +1,41 @@
+Planeación:
+
+Tienda (cliente)
+
+✅ Vitrina con filtros (categoría, talla, disponibles, oferta)
+✅ Agregar al carrito
+✅ Detalle de producto con reseñas y reputación del vendedor (Juli, PR #2)
+🟡 Lista de deseos: se agrega desde el detalle, falta una página propia
+⬜ Página del carrito y pago (autónoma o con asesor, con tarjeta)
+⬜ Mis pedidos
+⬜ Pedir reembolso
+⬜ Calificar al vendedor
+⬜ Notificaciones
+⬜ Mi perfil
+
+Panel del vendedor
+
+⬜ Sus ventas asesoradas y comisiones
+⬜ Crear y administrar sus ofertas
+⬜ Ver su reputación y calificaciones
+⬜ Rol vilka_vendedor y sus endpoints
+
+Panel de gerencia
+
+✅ CRUD de las 19 tablas
+✅ Reportes con las 4 vistas
+⬜ Inventario con el rol vilka_inventario
+⬜ Reportes de más vendidos, vendedor más solicitado y % asesoradas vs. autónomas
+⬜ Registro de auditoría
+
+Acceso y roles
+
+✅ Login y registro por rol (Dalonxon, PR #1)
+✅ Backend con una conexión por rol de PostgreSQL
+⬜ Mostrar y proteger cada módulo según el rol (hoy cualquiera ve el CRUD del admin)
+⬜ Contraseñas con BCrypt (hoy se comparan en texto plano)
+
+
 # Vilka
 
 Marketplace de ropa: proyecto final de **Bases de Datos**. El sitio web sirve para demostrar el funcionamiento de la base de datos PostgreSQL; las consultas se hacen desde una API **Spring Boot** y la interfaz es **React**. Todo corre en `localhost`.
