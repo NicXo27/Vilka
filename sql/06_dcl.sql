@@ -111,7 +111,8 @@ GRANT SELECT ON v_reporte_ventas_categoria,
             	v_detalle_pedidos_cliente,
             	v_cliente_seguridad,
             	v_prendas_disponibles,
-            	v_vendedor_publico
+            	v_vendedor_publico,
+            	v_auditoria
 TO rol_lectura;
  
  
@@ -141,6 +142,10 @@ GRANT SELECT ON v_reporte_ventas_categoria, v_prendas_disponibles TO vilka_inven
 -- ---------------------------------------------------------------------
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO vilka_admin;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO vilka_admin;
+
+-- RNF-05: la auditoría es inmutable y solo la alimentan los triggers del sistema;
+-- ni siquiera vilka_admin puede insertar a mano, editar ni eliminar su historial.
+REVOKE INSERT, UPDATE, DELETE ON Auditoria FROM vilka_admin;
 
 
 

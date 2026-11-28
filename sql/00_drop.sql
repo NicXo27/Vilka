@@ -5,13 +5,15 @@
 -- los crea solo si no existen.
 -- =====================================================================
 
-DROP VIEW IF EXISTS v_vendedor_publico,
+DROP VIEW IF EXISTS v_auditoria,
+                    v_vendedor_publico,
                     v_cliente_seguridad,
                     v_prendas_disponibles,
                     v_reporte_ventas_categoria,
                     v_detalle_pedidos_cliente;
 
-DROP TABLE IF EXISTS Reembolso,
+DROP TABLE IF EXISTS Auditoria,
+                     Reembolso,
                      Pago,
                      Calificacion_Vendedor,
                      Detalle_Pedido,
@@ -38,4 +40,6 @@ DROP FUNCTION IF EXISTS realizar_pedido(INT, VARCHAR, INT),
                         fn_rn09_validar_monto_pedido(),
                         fn_rn09_actualizar_monto_pedido(),
                         fn_rn11_rn12_validar_reembolso(),
-                        fn_rn16_vaciar_carrito();
+                        fn_rn16_vaciar_carrito(),
+                        fn_registrar_auditoria(),
+                        fn_proteger_auditoria();
