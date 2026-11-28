@@ -13,7 +13,11 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed.auditoria)) parsed.auditoria = clone(SEED.auditoria);
+      return parsed;
+    }
   } catch { /* sin almacenamiento: se usa la semilla */ }
   return clone(SEED);
 }
@@ -35,6 +39,42 @@ class DbError extends Error {
 
 const nowIso = () => new Date().toISOString().slice(0, 19);
 const delay = (v) => new Promise((r) => setTimeout(() => r(clone(v)), 120));
+
+const AUDIT_META = {
+  usuarios: { tabla: 'Usuario', pk: 'idUsuario' },
+  prendas: { tabla: 'Prenda', pk: 'idPrenda' },
+  ofertas: { tabla: 'Oferta', pk: 'idOferta' },
+  reembolsos: { tabla: 'Reembolso', pk: 'idReembolso' },
+};
+
+function sanitizeAudit(row) {
+  if (!row) return null;
+  const copy = clone(row);
+  delete copy.contrasenia;
+  return copy;
+}
+
+function recordAudit(targetDb, tKey, operacion, anterior, nuevo, rolBd = 'vilka_admin') {
+  const meta = AUDIT_META[tKey];
+  if (!meta) return;
+  if (!Array.isArray(targetDb.auditoria)) targetDb.auditoria = [];
+  const nextId = targetDb.auditoria.reduce((m, a) => Math.max(m, a.idAuditoria), 0) + 1;
+  const datosAnteriores = sanitizeAudit(anterior);
+  const datosNuevos = sanitizeAudit(nuevo);
+  if (operacion === 'UPDATE' && anterior?.contrasenia !== nuevo?.contrasenia && datosNuevos) {
+    datosNuevos.contrasenia_actualizada = true;
+  }
+  targetDb.auditoria.push({
+    idAuditoria: nextId,
+    tablaAfectada: meta.tabla,
+    operacion,
+    idRegistro: Number((nuevo || anterior)?.[meta.pk] ?? 0),
+    rolBd,
+    fechaEvento: nowIso(),
+    datosAnteriores,
+    datosNuevos,
+  });
+}
 
 function checkRow(tKey, row, original) {
   const t = TABLES[tKey];
@@ -79,6 +119,7 @@ export const mock = {
     }
     checkRow(tKey, row, null);
     db[tKey].push(row);
+    recordAudit(db, tKey, 'INSERT', null, row);
     save();
     return delay(row);
   },
@@ -87,11 +128,15 @@ export const mock = {
     const t = TABLES[tKey];
     const original = db[tKey].find((r) => sameKey(t, r, keyRow));
     if (!original) throw new DbError('Registro no encontrado', 404);
+    const snapshot = clone(original);
     const updated = { ...original };
     for (const f of t.fields) {
       if (!f.pk && !f.readonly && !f.auto && f.name in data) updated[f.name] = data[f.name];
     }
     checkRow(tKey, updated, original);
+    if (JSON.stringify(snapshot) !== JSON.stringify(updated)) {
+      recordAudit(db, tKey, 'UPDATE', snapshot, updated);
+    }
     Object.assign(original, updated);
     save();
     return delay(original);
@@ -104,6 +149,7 @@ export const mock = {
       const t = TABLES[k];
       const victims = work[k].filter(match);
       work[k] = work[k].filter((r) => !match(r));
+      victims.forEach((v) => recordAudit(work, k, 'DELETE', v, null));
       if (pkFields(t).length !== 1) return victims.length;
       const pk = pkFields(t)[0].name;
       for (const v of victims) {
@@ -177,5 +223,18 @@ export const mock = {
       default:
         throw new DbError('Vista desconocida', 404);
     }
+  },
+
+  auditoria(filtros = {}) {
+    let rows = [...(db.auditoria || [])];
+    if (filtros.tabla) rows = rows.filter((r) => r.tablaAfectada === filtros.tabla);
+    if (filtros.operacion) rows = rows.filter((r) => r.operacion === filtros.operacion);
+    if (filtros.rol) rows = rows.filter((r) => r.rolBd === filtros.rol);
+    rows.sort((a, b) => String(b.fechaEvento).localeCompare(String(a.fechaEvento)) || b.idAuditoria - a.idAuditoria);
+    return delay(rows);
+  },
+
+  eliminarAuditoria() {
+    throw new DbError('Permiso denegado por PostgreSQL (DCL): permission denied for table auditoria (RNF-05: historial inmutable)', 403);
   },
 };

@@ -137,6 +137,21 @@ export const api = {
   view: (vKey) =>
     USE_MOCK ? run(() => mock.view(vKey)) : http('GET', VIEWS[vKey].endpoint),
 
+  auditoria: (filtros = {}) => {
+    if (USE_MOCK) return run(() => mock.auditoria(filtros));
+    const qs = new URLSearchParams();
+    if (filtros.tabla) qs.set('tabla', filtros.tabla);
+    if (filtros.operacion) qs.set('operacion', filtros.operacion);
+    if (filtros.rol) qs.set('rol', filtros.rol);
+    const s = qs.toString();
+    return http('GET', s ? `auditoria?${s}` : 'auditoria');
+  },
+
+  intentarEliminarAuditoria: (idAuditoria) =>
+    USE_MOCK
+      ? run(() => mock.eliminarAuditoria(idAuditoria))
+      : http('DELETE', `auditoria/${encodeURIComponent(idAuditoria)}`),
+
   productos: () =>
     USE_MOCK ? mockProductos() : http('GET', 'tienda/productos'),
 
