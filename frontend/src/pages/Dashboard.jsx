@@ -70,8 +70,11 @@ export default function Dashboard() {
           </div>
         ))}
         <div className="card pad">
-          <h3>Reportes</h3>
-          <ul className="links"><li><Link to="/reportes">Vistas SQL →</Link></li></ul>
+          <h3>Reportes y control</h3>
+          <ul className="links">
+            <li><Link to="/reportes">Vistas SQL →</Link></li>
+            <li><Link to="/auditoria">Registro de auditoría →</Link></li>
+          </ul>
         </div>
       </div>
     </section>

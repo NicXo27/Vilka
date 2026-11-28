@@ -6,6 +6,7 @@ import { resetMock } from './data/mockDb.js';
 import Dashboard from './pages/Dashboard.jsx';
 import TablePage from './pages/TablePage.jsx';
 import Reports from './pages/Reports.jsx';
+import Auditoria from './pages/Auditoria.jsx';
 import ProductoDetalle from './pages/ProductoDetalle.jsx';
 import Login from './pages/Login.jsx';
 import Productos from './pages/Productos.jsx';
@@ -113,6 +114,7 @@ export default function App() {
               <div className="nav-group">
                 <p className="nav-title">Análisis</p>
                 <NavLink to="/reportes" className="nav-link">Reportes</NavLink>
+                <NavLink to="/auditoria" className="nav-link">Auditoría</NavLink>
               </div>
             </>
           )}
@@ -201,6 +203,18 @@ export default function App() {
                   onInvalidarSesion={cerrarSesion}
                 >
                   <Reports />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/auditoria"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['ADMINISTRADOR']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <Auditoria />
                 </RutaProtegida>
               }
             />

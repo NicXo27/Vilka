@@ -220,3 +220,17 @@ CREATE TABLE Reembolso (
         FOREIGN KEY (ID_Pedido) REFERENCES Pedido(ID_Pedido)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
+
+-- ---------------------------------------------------------------------
+-- 5. Registro de auditoría (RNF-05)
+-- ---------------------------------------------------------------------
+CREATE TABLE Auditoria (
+    ID_Auditoria SERIAL PRIMARY KEY,
+    Tabla_Afectada VARCHAR(50) NOT NULL,
+    Operacion VARCHAR(10) NOT NULL,
+    ID_Registro INT NOT NULL,
+    Rol_BD VARCHAR(63) NOT NULL DEFAULT SESSION_USER,
+    Fecha_Evento TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Datos_Anteriores JSONB NULL,
+    Datos_Nuevos JSONB NULL
+);

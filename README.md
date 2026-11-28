@@ -12,13 +12,13 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 
 ## 📊 Planeación y Estado del Proyecto
 
-**Avance general:** `8 completadas` · `2 en curso` · `13 pendientes`
+**Avance general:** `9 completadas` · `1 en curso` · `13 pendientes`
 
 | Módulo | Completadas | En curso | Pendientes |
 | :--- | :---: | :---: | :---: |
 | **Tienda (cliente)** | 3 | 1 | 6 |
 | **Panel del vendedor** | 0 | 0 | 4 |
-| **Panel de gerencia** | 2 | 1 | 2 |
+| **Panel de gerencia** | 3 | 0 | 2 |
 | **Acceso y roles** | 3 | 0 | 1 |
 
 ### 1. Tienda (Cliente)
@@ -53,7 +53,7 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 | ✅ | **Reportes con las 4 vistas** | Consultas sobre vistas SQL |
 | ⬜ | **Inventario con `vilka_inventario`** | Control de stock usando su rol específico |
 | ⬜ | **Reportes analíticos adicionales** | Más vendidos, vendedor más solicitado y % asesoradas vs. autónomas |
-| 🟡 | **Registro de auditoría** | Historial de cambios sobre tablas críticas *(Sebastián)* |
+| ✅ | **Registro de auditoría** | Historial de cambios sobre tablas críticas *(Sebastián)* |
 
 ### 4. Acceso y Roles
 

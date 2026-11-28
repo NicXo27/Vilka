@@ -303,3 +303,98 @@ $$;
 -- Las funciones son ejecutables por PUBLIC por defecto: se restringen
 REVOKE EXECUTE ON FUNCTION realizar_pedido(INT, VARCHAR, INT) FROM PUBLIC;
 
+
+-- ---------------------------------------------------------------------
+-- RNF-05: Registro automático e inmutable de auditoría sobre tablas
+-- críticas (Usuario, Prenda, Oferta y Reembolso).
+--   * SECURITY DEFINER permite registrar el cambio aunque el rol que
+--     opera (vilka_app, vilka_inventario, vilka_admin) no tenga permiso
+--     de INSERT sobre la tabla Auditoria.
+--   * En Usuario se omite la columna 'contrasenia' del JSONB para no
+--     exponer credenciales ni hashes en texto claro.
+--   * trg_auditoria_inmutable impide modificar o borrar el historial.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_registrar_auditoria()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_tabla      VARCHAR(50) := TG_ARGV[0];
+    v_pk_columna TEXT        := TG_ARGV[1];
+    v_anterior   JSONB       := NULL;
+    v_nuevo      JSONB       := NULL;
+    v_id_reg     INT;
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        v_nuevo  := to_jsonb(NEW) - 'contrasenia';
+        v_id_reg := (v_nuevo ->> v_pk_columna)::INT;
+    ELSIF TG_OP = 'UPDATE' THEN
+        IF to_jsonb(OLD) = to_jsonb(NEW) THEN
+            RETURN NEW;
+        END IF;
+        v_anterior := to_jsonb(OLD) - 'contrasenia';
+        v_nuevo    := to_jsonb(NEW) - 'contrasenia';
+        IF (to_jsonb(OLD) ? 'contrasenia')
+           AND (to_jsonb(OLD) ->> 'contrasenia') IS DISTINCT FROM (to_jsonb(NEW) ->> 'contrasenia') THEN
+            v_nuevo := v_nuevo || jsonb_build_object('contrasenia_actualizada', true);
+        END IF;
+        v_id_reg := (v_nuevo ->> v_pk_columna)::INT;
+    ELSIF TG_OP = 'DELETE' THEN
+        v_anterior := to_jsonb(OLD) - 'contrasenia';
+        v_id_reg   := (v_anterior ->> v_pk_columna)::INT;
+    END IF;
+
+    INSERT INTO Auditoria (
+        Tabla_Afectada,
+        Operacion,
+        ID_Registro,
+        Rol_BD,
+        Datos_Anteriores,
+        Datos_Nuevos
+    ) VALUES (
+        v_tabla,
+        TG_OP,
+        v_id_reg,
+        SESSION_USER,
+        v_anterior,
+        v_nuevo
+    );
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_proteger_auditoria()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'RNF-05: los registros de auditoría son inmutables (operación % rechazada)', TG_OP;
+END;
+$$;
+
+CREATE TRIGGER trg_auditoria_usuario
+    AFTER INSERT OR UPDATE OR DELETE ON Usuario
+    FOR EACH ROW EXECUTE FUNCTION fn_registrar_auditoria('Usuario', 'id_usuario');
+
+CREATE TRIGGER trg_auditoria_prenda
+    AFTER INSERT OR UPDATE OR DELETE ON Prenda
+    FOR EACH ROW EXECUTE FUNCTION fn_registrar_auditoria('Prenda', 'id_prenda');
+
+CREATE TRIGGER trg_auditoria_oferta
+    AFTER INSERT OR UPDATE OR DELETE ON Oferta
+    FOR EACH ROW EXECUTE FUNCTION fn_registrar_auditoria('Oferta', 'id_oferta');
+
+CREATE TRIGGER trg_auditoria_reembolso
+    AFTER INSERT OR UPDATE OR DELETE ON Reembolso
+    FOR EACH ROW EXECUTE FUNCTION fn_registrar_auditoria('Reembolso', 'id_reembolso');
+
+CREATE TRIGGER trg_auditoria_inmutable
+    BEFORE UPDATE OR DELETE ON Auditoria
+    FOR EACH ROW EXECUTE FUNCTION fn_proteger_auditoria();
+

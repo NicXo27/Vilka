@@ -264,3 +264,21 @@ INSERT INTO Reembolso (ID_Reembolso, ID_Pedido, Monto_Devuelto, Fecha_Solicitud)
 (5, 7,   52500.00, '2026-11-08 10:20:00');   -- devolvió los 2 cinturones
 
 SELECT setval('reembolso_id_reembolso_seq', (SELECT MAX(ID_Reembolso) FROM Reembolso));
+
+-- 20. Auditoria (eventos históricos iniciales sobre tablas críticas; sin exponer contraseñas)
+INSERT INTO Auditoria (ID_Auditoria, Tabla_Afectada, Operacion, ID_Registro, Rol_BD, Fecha_Evento, Datos_Anteriores, Datos_Nuevos) VALUES
+(1, 'Usuario',   'INSERT', 18, 'vilka_app',        '2026-11-01 12:00:00', NULL,
+    '{"id_usuario": 18, "nombre": "Camila", "correo": "cliente8@gmail.com", "telefono": "+573003333338", "fecha_registro": "2026-11-01T12:00:00"}'::jsonb),
+(2, 'Oferta',    'UPDATE',  3, 'vilka_inventario', '2026-11-05 09:30:00',
+    '{"id_oferta": 3, "id_vendedor": 8, "fecha_inicio": "2026-10-10", "fecha_fin": "2026-11-30", "porcentaje_descuento": 20.00}'::jsonb,
+    '{"id_oferta": 3, "id_vendedor": 8, "fecha_inicio": "2026-10-10", "fecha_fin": "2026-12-20", "porcentaje_descuento": 20.00}'::jsonb),
+(3, 'Prenda',    'UPDATE', 11, 'vilka_inventario', '2026-11-10 14:15:00',
+    '{"id_prenda": 11, "id_categoria": 3, "nombre": "Chaqueta denim", "talla": "M", "color": "Azul", "precio": 165000.00, "stock": 7}'::jsonb,
+    '{"id_prenda": 11, "id_categoria": 3, "nombre": "Chaqueta denim", "talla": "M", "color": "Azul", "precio": 160000.00, "stock": 7}'::jsonb),
+(4, 'Reembolso', 'INSERT',  4, 'vilka_app',        '2026-11-16 16:45:00', NULL,
+    '{"id_reembolso": 4, "id_pedido": 10, "monto_devuelto": 128000.00, "fecha_solicitud": "2026-11-16T16:45:00"}'::jsonb),
+(5, 'Prenda',    'UPDATE',  2, 'vilka_app',        '2026-11-23 18:25:00',
+    '{"id_prenda": 2, "id_categoria": 2, "nombre": "Jean slim", "talla": "32", "color": "Azul", "precio": 120000.00, "stock": 16}'::jsonb,
+    '{"id_prenda": 2, "id_categoria": 2, "nombre": "Jean slim", "talla": "32", "color": "Azul", "precio": 120000.00, "stock": 15}'::jsonb);
+
+SELECT setval('auditoria_id_auditoria_seq', (SELECT MAX(ID_Auditoria) FROM Auditoria));

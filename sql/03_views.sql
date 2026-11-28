@@ -72,3 +72,19 @@ JOIN Usuario u ON u.ID_Usuario = v.ID_Vendedor
 LEFT JOIN Pedido p ON p.ID_Vendedor = v.ID_Vendedor
 LEFT JOIN Calificacion_Vendedor c ON c.ID_Pedido = p.ID_Pedido
 GROUP BY v.ID_Vendedor, u.Nombre, v.Reputacion_Promedio;
+
+-- VISTA: v_auditoria
+-- Expone el historial inmutable de cambios sobre tablas críticas (RNF-05)
+-- para consulta desde el panel de gerencia y el rol de solo lectura (rol_lectura).
+CREATE OR REPLACE VIEW v_auditoria AS
+SELECT
+    ID_Auditoria,
+    Tabla_Afectada,
+    Operacion,
+    ID_Registro,
+    Rol_BD,
+    Fecha_Evento,
+    Datos_Anteriores,
+    Datos_Nuevos
+FROM Auditoria
+ORDER BY Fecha_Evento DESC, ID_Auditoria DESC;

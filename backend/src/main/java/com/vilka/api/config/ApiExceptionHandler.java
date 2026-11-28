@@ -39,7 +39,9 @@ public class ApiExceptionHandler {
             Map.entry("chk_cantidad_solicitada", "La cantidad solicitada debe ser mayor que 0"),
             Map.entry("chk_subtotal", "El subtotal no puede ser negativo"),
             Map.entry("chk_puntaje", "RN-10: el puntaje debe estar entre 1 y 5"),
-            Map.entry("chk_monto_devuelto", "El monto devuelto no puede ser negativo"));
+            Map.entry("chk_monto_devuelto", "El monto devuelto no puede ser negativo"),
+            Map.entry("chk_auditoria_operacion", "RNF-05: la operación de auditoría debe ser INSERT, UPDATE o DELETE"),
+            Map.entry("chk_auditoria_fecha", "La fecha del evento de auditoría debe ser posterior al 2026-10-01"));
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> estado(ResponseStatusException e) {
@@ -83,6 +85,7 @@ public class ApiExceptionHandler {
             case "23502" -> "El campo \"" + m.getColumn() + "\" es obligatorio";
             case "22001" -> "Uno de los textos es demasiado largo para la columna";
             case "22003" -> "Uno de los números está fuera del rango permitido";
+            case "42501" -> "Permiso denegado por PostgreSQL (DCL): " + m.getMessage();
             default -> m.getMessage();
         };
     }

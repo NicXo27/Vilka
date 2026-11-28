@@ -53,3 +53,9 @@ ALTER TABLE Calificacion_Vendedor
 
 ALTER TABLE Reembolso
 	ADD CONSTRAINT chk_monto_devuelto CHECK(Monto_Devuelto >= 0);
+
+ALTER TABLE Auditoria
+	ADD CONSTRAINT chk_auditoria_operacion CHECK(Operacion IN ('INSERT', 'UPDATE', 'DELETE')); -- RNF-05
+
+ALTER TABLE Auditoria
+	ADD CONSTRAINT chk_auditoria_fecha CHECK(Fecha_Evento > '2026-10-01');
