@@ -61,7 +61,7 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 | :---: | :--- | :--- |
 | ✅ | **Login y registro por rol** | Autenticación por tipo de usuario *(Dalonxon, PR #1)* |
 | ✅ | **Conexión por rol en Backend** | Pools separados por rol de PostgreSQL |
-| 🟡 | **Protección de módulos por rol** | Restringir vistas según rol *(Julian revisando sistema de roles)* |
+| ✅ | **Protección de módulos por rol** | Restringir vistas según rol *(PR #4))* |
 | ⬜ | **Contraseñas con BCrypt** | Reemplazar comparación en texto plano por hash seguro |
 
 ---
