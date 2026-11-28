@@ -2,13 +2,10 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 
-const SEED_PASS = '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p';
-
 export default function Login({ usuario, onAuth }) {
   const location = useLocation();
-  // Si se llegó desde la tienda, se vuelve allá después de entrar
   const destino = location.state?.from || '/';
-  const [modo, setModo] = useState(location.state?.modo === 'registro' ? 'registro' : 'login'); // 'login' | 'registro'
+  const [modo, setModo] = useState(location.state?.modo === 'registro' ? 'registro' : 'login');
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -17,12 +14,11 @@ export default function Login({ usuario, onAuth }) {
   const [correo, setCorreo] = useState('');
   const [contrasenia, setContrasenia] = useState('');
 
-  // Estado formulario registro
+  // Estado formulario registro (siempre crea perfil de Cliente)
   const [nombre, setNombre] = useState('');
   const [regCorreo, setRegCorreo] = useState('');
   const [telefono, setTelefono] = useState('');
   const [regContrasenia, setRegContrasenia] = useState('');
-  const [rol, setRol] = useState('CLIENTE');
   const [direccionEnvio, setDireccionEnvio] = useState('');
 
   async function handleLogin(e) {
@@ -50,7 +46,6 @@ export default function Login({ usuario, onAuth }) {
         correo: regCorreo,
         telefono,
         contrasenia: regContrasenia,
-        rol,
         direccionEnvio,
       });
       onAuth(data);
@@ -60,13 +55,6 @@ export default function Login({ usuario, onAuth }) {
     } finally {
       setCargando(false);
     }
-  }
-
-  function autollenarPrueba(correoPrueba) {
-    setModo('login');
-    setError('');
-    setCorreo(correoPrueba);
-    setContrasenia(SEED_PASS);
   }
 
   return (
@@ -84,7 +72,7 @@ export default function Login({ usuario, onAuth }) {
         <p style={{ margin: '0 0 1.25rem', color: '#64748b', fontSize: '0.9rem' }}>
           {usuario
             ? `Sesión activa como ${usuario.nombre} (${usuario.rol})`
-            : 'Inicia sesión o crea una cuenta de Cliente o Vendedor'}
+            : 'Inicia sesión con tu cuenta o regístrate como nuevo cliente'}
         </p>
 
         {/* Pestañas */}
@@ -107,7 +95,6 @@ export default function Login({ usuario, onAuth }) {
           </button>
         </div>
 
-        {/* Mensaje de error exacto de la API (Requerimiento R6) */}
         {error && (
           <div
             role="alert"
@@ -134,7 +121,7 @@ export default function Login({ usuario, onAuth }) {
                 required
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
-                placeholder="cliente1@gmail.com"
+                placeholder="usuario@correo.com"
                 style={inputStyle}
               />
             </label>
@@ -154,24 +141,6 @@ export default function Login({ usuario, onAuth }) {
             <button type="submit" className="btn btn-primary" disabled={cargando}>
               {cargando ? 'Verificando...' : 'Entrar'}
             </button>
-
-            {/* Accesos rápidos para pruebas con los datos de 04_seed.sql */}
-            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.85rem', marginTop: '0.25rem' }}>
-              <small style={{ display: 'block', color: '#64748b', marginBottom: '0.5rem' }}>
-                Cuentas de prueba rápidas:
-              </small>
-              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-sm" onClick={() => autollenarPrueba('cliente1@gmail.com')}>
-                  Cliente 1
-                </button>
-                <button type="button" className="btn btn-sm" onClick={() => autollenarPrueba('vendedor1@tienda.com')}>
-                  Vendedor 1
-                </button>
-                <button type="button" className="btn btn-sm" onClick={() => autollenarPrueba('admin1@tienda.com')}>
-                  Admin 1
-                </button>
-              </div>
-            </div>
           </form>
         ) : (
           <form onSubmit={handleRegistro} style={{ display: 'grid', gap: '0.85rem' }}>
@@ -223,29 +192,23 @@ export default function Login({ usuario, onAuth }) {
             </label>
 
             <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.9rem' }}>
-              <span>Tipo de cuenta *</span>
-              <select value={rol} onChange={(e) => setRol(e.target.value)} style={inputStyle}>
-                <option value="CLIENTE">Cliente</option>
-                <option value="VENDEDOR">Vendedor / Asesor</option>
-              </select>
+              <span>Dirección de envío *</span>
+              <input
+                type="text"
+                required
+                value={direccionEnvio}
+                onChange={(e) => setDireccionEnvio(e.target.value)}
+                placeholder="Calle 100 # 15-20, Bogotá"
+                style={inputStyle}
+              />
             </label>
 
-            {rol === 'CLIENTE' && (
-              <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.9rem' }}>
-                <span>Dirección de envío *</span>
-                <input
-                  type="text"
-                  required
-                  value={direccionEnvio}
-                  onChange={(e) => setDireccionEnvio(e.target.value)}
-                  placeholder="Calle 100 # 15-20, Bogotá"
-                  style={inputStyle}
-                />
-              </label>
-            )}
+            <p style={{ margin: 0, fontSize: '0.82rem', color: '#64748b' }}>
+              Las cuentas registradas desde la tienda se crean con perfil de <strong>Cliente</strong>.
+            </p>
 
             <button type="submit" className="btn btn-primary" disabled={cargando}>
-              {cargando ? 'Registrando...' : 'Crear cuenta'}
+              {cargando ? 'Registrando...' : 'Crear cuenta de cliente'}
             </button>
           </form>
         )}

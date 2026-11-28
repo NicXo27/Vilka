@@ -37,6 +37,11 @@ public class AuthService {
         }
 
         String rol = detectarRol(usuario.getIdUsuario());
+        if ("SIN_ROL".equals(rol)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Esta cuenta no tiene un rol asignado en el sistema");
+        }
+
         Integer idCarrito = "CLIENTE".equals(rol) ? obtenerCarritoActivo(usuario.getIdUsuario()) : null;
 
         return new AuthResponse(
@@ -53,19 +58,17 @@ public class AuthService {
     public AuthResponse registrar(RegistroRequest req) {
         if (req == null || req.nombre == null || req.nombre.isBlank()
                 || req.correo == null || req.correo.isBlank()
-                || req.contrasenia == null || req.contrasenia.isBlank()
-                || req.rol == null || req.rol.isBlank()) {
+                || req.contrasenia == null || req.contrasenia.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Todos los campos obligatorios deben completarse");
         }
 
-        String rol = req.rol.trim().toUpperCase();
-        if (!rol.equals("CLIENTE") && !rol.equals("VENDEDOR")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rol debe ser CLIENTE o VENDEDOR");
-        }
-
-        if (rol.equals("CLIENTE") && (req.direccionEnvio == null || req.direccionEnvio.isBlank())) {
+        if (req.direccionEnvio == null || req.direccionEnvio.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La dirección de envío es obligatoria para clientes");
         }
+
+        // Seguridad: todo registro público crea exclusivamente un CLIENTE.
+        // Se ignora cualquier valor enviado en req.rol para evitar escalada de privilegios.
+        final String rol = "CLIENTE";
 
         Usuario nuevo = new Usuario();
         nuevo.setNombre(req.nombre.trim());
@@ -76,27 +79,19 @@ public class AuthService {
         // saveAndFlush dispara las validaciones UNIQUE y CHECK de PostgreSQL dentro de la transacción
         Usuario guardado = usuarioRepository.saveAndFlush(nuevo);
         Integer idUsuario = guardado.getIdUsuario();
-        Integer idCarrito = null;
 
-        if (rol.equals("CLIENTE")) {
-            jdbcTemplate.update(
-                    "INSERT INTO cliente (id_cliente, direccion_envio) VALUES (?, ?)",
-                    idUsuario, req.direccionEnvio.trim()
-            );
-            idCarrito = jdbcTemplate.queryForObject(
-                    "INSERT INTO carrito (id_cliente, estado_carrito) VALUES (?, 'Activo') RETURNING id_carrito",
-                    Integer.class, idUsuario
-            );
-            jdbcTemplate.update(
-                    "INSERT INTO lista_deseos (id_cliente) VALUES (?)",
-                    idUsuario
-            );
-        } else {
-            jdbcTemplate.update(
-                    "INSERT INTO vendedor (id_vendedor) VALUES (?)",
-                    idUsuario
-            );
-        }
+        jdbcTemplate.update(
+                "INSERT INTO cliente (id_cliente, direccion_envio) VALUES (?, ?)",
+                idUsuario, req.direccionEnvio.trim()
+        );
+        Integer idCarrito = jdbcTemplate.queryForObject(
+                "INSERT INTO carrito (id_cliente, estado_carrito) VALUES (?, 'Activo') RETURNING id_carrito",
+                Integer.class, idUsuario
+        );
+        jdbcTemplate.update(
+                "INSERT INTO lista_deseos (id_cliente) VALUES (?)",
+                idUsuario
+        );
 
         return new AuthResponse(
                 idUsuario,
