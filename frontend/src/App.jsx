@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { TABLES, GROUPS } from './schema.js';
-import { USE_MOCK } from './api.js';
+import { USE_MOCK, api } from './api.js';
 import { resetMock } from './data/mockDb.js';
 import Dashboard from './pages/Dashboard.jsx';
 import TablePage from './pages/TablePage.jsx';
@@ -9,6 +9,7 @@ import Reports from './pages/Reports.jsx';
 import ProductoDetalle from './pages/ProductoDetalle.jsx';
 import Login from './pages/Login.jsx';
 import Productos from './pages/Productos.jsx';
+import RutaProtegida from './components/RutaProtegida.jsx';
 
 export default function App() {
   const [open, setOpen] = useState(false);
@@ -20,6 +21,7 @@ export default function App() {
       return null;
     }
   });
+  const [rolVerificado, setRolVerificado] = useState(null);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -31,9 +33,37 @@ export default function App() {
 
   function cerrarSesion() {
     setUsuario(null);
+    setRolVerificado(null);
     localStorage.removeItem('vikla_usuario');
     navigate('/login');
   }
+
+  // Valida que el rol guardado en localStorage coincida con la BD real
+  useEffect(() => {
+    let activo = true;
+    if (!usuario) {
+      setRolVerificado(null);
+      return;
+    }
+
+    api.verificarRolReal(usuario).then((rolReal) => {
+      if (!activo) return;
+      if (!rolReal || rolReal !== usuario.rol?.toUpperCase()) {
+        // Si alguien alteró localStorage manualmente, se invalida la sesión
+        setUsuario(null);
+        setRolVerificado(null);
+        localStorage.removeItem('vikla_usuario');
+      } else {
+        setRolVerificado(rolReal);
+      }
+    });
+
+    return () => {
+      activo = false;
+    };
+  }, [usuario?.idUsuario, usuario?.rol]);
+
+  const esAdmin = rolVerificado === 'ADMINISTRADOR';
 
   return (
     <div className="layout">
@@ -45,33 +75,50 @@ export default function App() {
             <small>{USE_MOCK ? 'Modo simulado' : 'Conectado a Spring Boot'}</small>
           </div>
         </div>
+
         <nav onClick={() => setOpen(false)}>
           <NavLink to="/" end className="nav-link">Inicio</NavLink>
-          <NavLink to="/login" className="nav-link">
-            {usuario ? 'Cambiar cuenta' : 'Iniciar sesión'}
-          </NavLink>
+          {!usuario && (
+            <NavLink to="/login" className="nav-link">Iniciar sesión</NavLink>
+          )}
+
+          {/* Visible para todos (Visitantes, Clientes, Vendedores y Admins) */}
           <div className="nav-group">
             <p className="nav-title">Tienda</p>
+            <NavLink to="/" end className="nav-link">Catálogo</NavLink>
             <NavLink to="/producto/1" className="nav-link">Producto y reseñas</NavLink>
           </div>
-          <div className="nav-group">
-            <p className="nav-title">Administración</p>
-            <NavLink to="/panel" className="nav-link">Panel</NavLink>
-          </div>
-          {GROUPS.map((g) => (
-            <div key={g} className="nav-group">
-              <p className="nav-title">{g}</p>
-              {Object.entries(TABLES).filter(([, t]) => t.group === g).map(([k, t]) => (
-                <NavLink key={k} to={`/t/${k}`} className="nav-link">{t.label}</NavLink>
+
+          {/* Solo visible si el rol verificado en BD es ADMINISTRADOR */}
+          {esAdmin && (
+            <>
+              <div className="nav-group">
+                <p className="nav-title">Administración</p>
+                <NavLink to="/panel" className="nav-link">Panel</NavLink>
+              </div>
+
+              {GROUPS.map((g) => (
+                <div key={g} className="nav-group">
+                  <p className="nav-title">{g}</p>
+                  {Object.entries(TABLES)
+                    .filter(([, t]) => t.group === g)
+                    .map(([k, t]) => (
+                      <NavLink key={k} to={`/t/${k}`} className="nav-link">
+                        {t.label}
+                      </NavLink>
+                    ))}
+                </div>
               ))}
-            </div>
-          ))}
-          <div className="nav-group">
-            <p className="nav-title">Análisis</p>
-            <NavLink to="/reportes" className="nav-link">Reportes</NavLink>
-          </div>
+
+              <div className="nav-group">
+                <p className="nav-title">Análisis</p>
+                <NavLink to="/reportes" className="nav-link">Reportes</NavLink>
+              </div>
+            </>
+          )}
         </nav>
-        {USE_MOCK && (
+
+        {USE_MOCK && esAdmin && (
           <button
             className="btn btn-sm reset"
             onClick={() => {
@@ -97,7 +144,7 @@ export default function App() {
             {usuario ? (
               <>
                 <span style={{ fontSize: '0.88rem' }}>
-                  <strong>{usuario.nombre}</strong> · <small>{usuario.rol}</small>
+                  <strong>{usuario.nombre}</strong> · <small>{rolVerificado || 'Verificando...'}</small>
                 </span>
                 <button type="button" className="btn btn-sm" onClick={cerrarSesion}>
                   Cerrar sesión
@@ -113,14 +160,51 @@ export default function App() {
 
         <main key={location.pathname}>
           <Routes>
+            {/* Rutas públicas de tienda */}
             <Route path="/" element={<Productos usuario={usuario} />} />
             <Route path="/productos" element={<Productos usuario={usuario} />} />
-            <Route path="/panel" element={<Dashboard />} />
             <Route path="/login" element={<Login usuario={usuario} onAuth={handleAuth} />} />
-            <Route path="/producto" element={<ProductoDetalle />} />
-            <Route path="/producto/:id" element={<ProductoDetalle />} />
-            <Route path="/t/:key" element={<TablePage />} />
-            <Route path="/reportes" element={<Reports />} />
+            <Route path="/producto" element={<ProductoDetalle usuario={usuario} />} />
+            <Route path="/producto/:id" element={<ProductoDetalle usuario={usuario} />} />
+
+            {/* Rutas exclusivas de ADMINISTRADOR */}
+            <Route
+              path="/panel"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['ADMINISTRADOR']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <Dashboard />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/t/:key"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['ADMINISTRADOR']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <TablePage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/reportes"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['ADMINISTRADOR']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <Reports />
+                </RutaProtegida>
+              }
+            />
+
             <Route path="*" element={<Productos usuario={usuario} />} />
           </Routes>
         </main>

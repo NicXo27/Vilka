@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { formatMoney } from '../format.js';
 import './ProductoDetalle.css';
 
-export default function ProductoDetalle() {
+export default function ProductoDetalle({ usuario }) {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  // Estados de datos (cargados vía api.js: funciona en Mock y con Spring Boot)
+  const [rolReal, setRolReal] = useState(null);
+  const esCliente = rolReal === 'CLIENTE';
+  const clienteActivoId = esCliente && usuario?.idUsuario ? Number(usuario.idUsuario) : null;
+
+  // Estados de datos
   const [prendas, setPrendas] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [ofertas, setOfertas] = useState([]);
@@ -16,16 +21,12 @@ export default function ProductoDetalle() {
   const [vendedores, setVendedores] = useState([]);
   const [resenias, setResenias] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
-  const [clientes, setClientes] = useState([]);
-  const [carritos, setCarritos] = useState([]);
-  const [itemsCarrito, setItemsCarrito] = useState([]);
   const [listasDeseos, setListasDeseos] = useState([]);
   const [listasDeseosPrendas, setListasDeseosPrendas] = useState([]);
 
   // Estados de interfaz
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState('');
-  const [clienteActivoId, setClienteActivoId] = useState(11);
   const [cantidad, setCantidad] = useState(1);
   const [aviso, setAviso] = useState(null);
   const [imgError, setImgError] = useState(false);
@@ -35,6 +36,21 @@ export default function ProductoDetalle() {
   const [hoverEstrella, setHoverEstrella] = useState(0);
   const [textoResenia, setTextoResenia] = useState('');
   const [enviandoResenia, setEnviandoResenia] = useState(false);
+
+  // Verificar rol real del usuario contra la BD
+  useEffect(() => {
+    let activo = true;
+    if (!usuario) {
+      setRolReal(null);
+      return;
+    }
+    api.verificarRolReal(usuario).then((rol) => {
+      if (activo) setRolReal(rol);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [usuario?.idUsuario, usuario?.rol]);
 
   const cargarTodo = async () => {
     try {
@@ -48,9 +64,6 @@ export default function ProductoDetalle() {
         dataVendedores,
         dataResenias,
         dataUsuarios,
-        dataClientes,
-        dataCarritos,
-        dataItemsCarrito,
         dataListas,
         dataListasPrendas,
       ] = await Promise.all([
@@ -58,14 +71,11 @@ export default function ProductoDetalle() {
         api.list('categorias'),
         api.list('ofertas'),
         api.list('ofertasPrendas'),
-        api.list('vendedores'),
+        api.list('vendedores').catch(() => []),
         api.list('resenias'),
-        api.list('usuarios'),
-        api.list('clientes'),
-        api.list('carritos'),
-        api.list('itemsCarrito'),
-        api.list('listasDeseos'),
-        api.list('listasDeseosPrendas'),
+        api.list('usuarios').catch(() => []),
+        api.list('listasDeseos').catch(() => []),
+        api.list('listasDeseosPrendas').catch(() => []),
       ]);
 
       setPrendas(dataPrendas || []);
@@ -75,15 +85,8 @@ export default function ProductoDetalle() {
       setVendedores(dataVendedores || []);
       setResenias(dataResenias || []);
       setUsuarios(dataUsuarios || []);
-      setClientes(dataClientes || []);
-      setCarritos(dataCarritos || []);
-      setItemsCarrito(dataItemsCarrito || []);
       setListasDeseos(dataListas || []);
       setListasDeseosPrendas(dataListasPrendas || []);
-
-      if (dataClientes?.length && !dataClientes.some((c) => c.idCliente === clienteActivoId)) {
-        setClienteActivoId(dataClientes[0].idCliente);
-      }
     } catch (err) {
       setErrorCarga(err.message || 'No se pudo cargar la información del producto.');
     } finally {
@@ -95,7 +98,6 @@ export default function ProductoDetalle() {
     cargarTodo();
   }, []);
 
-  // Prenda actual según el parámetro :id de la URL
   const prendaActual = useMemo(() => {
     if (!prendas.length) return null;
     const idNum = Number(id);
@@ -108,7 +110,6 @@ export default function ProductoDetalle() {
     setAviso(null);
   }, [prendaActual?.idPrenda]);
 
-  // Variantes del mismo producto (mismo nombre, distintas tallas/colores)
   const variantes = useMemo(() => {
     if (!prendaActual) return [];
     return prendas.filter((p) => p.nombre === prendaActual.nombre);
@@ -119,7 +120,6 @@ export default function ProductoDetalle() {
     return categorias.find((c) => c.idCategoria === prendaActual.idCategoria);
   }, [categorias, prendaActual]);
 
-  // Oferta vigente de mayor descuento para la prenda
   const ofertaVigente = useMemo(() => {
     if (!prendaActual) return null;
     const hoy = new Date().toISOString().slice(0, 10);
@@ -139,7 +139,6 @@ export default function ProductoDetalle() {
     return activas[0] || null;
   }, [prendaActual, ofertas, ofertasPrendas]);
 
-  // Vendedor asociado a la oferta vigente (si aplica) para mostrar reputación (RF-05)
   const vendedorOferta = useMemo(() => {
     if (!ofertaVigente) return null;
     const vend = vendedores.find((v) => v.idVendedor === ofertaVigente.idVendedor);
@@ -158,7 +157,6 @@ export default function ProductoDetalle() {
     return Math.round(base * (1 - Number(ofertaVigente.porcentajeDescuento) / 100));
   }, [prendaActual, ofertaVigente]);
 
-  // Reseñas de la prenda cruzadas con Usuario.nombre
   const reseniasPrenda = useMemo(() => {
     if (!prendaActual) return [];
     return resenias
@@ -192,11 +190,10 @@ export default function ProductoDetalle() {
     };
   }, [reseniasPrenda]);
 
-  // Lista de deseos del cliente activo
-  const listaCliente = useMemo(
-    () => listasDeseos.find((l) => l.idCliente === Number(clienteActivoId)),
-    [listasDeseos, clienteActivoId]
-  );
+  const listaCliente = useMemo(() => {
+    if (!clienteActivoId) return null;
+    return listasDeseos.find((l) => l.idCliente === clienteActivoId) || null;
+  }, [listasDeseos, clienteActivoId]);
 
   const relacionDeseoActual = useMemo(() => {
     if (!listaCliente || !prendaActual) return null;
@@ -214,84 +211,54 @@ export default function ProductoDetalle() {
     setTimeout(() => setAviso(null), 4000);
   };
 
-  // Agregar al carrito respetando clave compuesta (idCarrito, idItemCarrito)
+  const irALogin = () => {
+    navigate('/login', {
+      state: { from: location.pathname || `/producto/${prendaActual?.idPrenda || 1}` },
+    });
+  };
+
   const handleAgregarCarrito = async () => {
+    if (!usuario) {
+      irALogin();
+      return;
+    }
+    if (!esCliente) {
+      notificar('error', 'Solo las cuentas con rol Cliente pueden agregar prendas al carrito.');
+      return;
+    }
     if (!prendaActual || prendaActual.stock <= 0) return;
 
     try {
-      let carritoActivo = carritos.find(
-        (c) =>
-          c.idCliente === Number(clienteActivoId) &&
-          c.estadoCarrito === 'Activo'
+      const resumen = await api.agregarAlCarrito(
+        clienteActivoId,
+        prendaActual.idPrenda,
+        cantidad
       );
-
-      if (!carritoActivo) {
-        carritoActivo = await api.create('carritos', {
-          idCliente: Number(clienteActivoId),
-          estadoCarrito: 'Activo',
-        });
-        setCarritos((prev) => [...prev, carritoActivo]);
-      }
-
-      const itemsDelCarrito = itemsCarrito.filter(
-        (ic) => ic.idCarrito === carritoActivo.idCarrito
-      );
-      const itemExistente = itemsDelCarrito.find(
-        (ic) => ic.idPrenda === prendaActual.idPrenda
-      );
-
-      if (itemExistente) {
-        const nuevaCantidad = Math.min(
-          prendaActual.stock,
-          itemExistente.cantidadAgregada + cantidad
-        );
-        const actualizado = await api.update('itemsCarrito', itemExistente, {
-          idCarrito: carritoActivo.idCarrito,
-          idItemCarrito: itemExistente.idItemCarrito,
-          idPrenda: prendaActual.idPrenda,
-          cantidadAgregada: nuevaCantidad,
-        });
-        setItemsCarrito((prev) =>
-          prev.map((ic) =>
-            ic.idCarrito === actualizado.idCarrito &&
-            ic.idItemCarrito === actualizado.idItemCarrito
-              ? actualizado
-              : ic
-          )
-        );
-      } else {
-        const siguienteIdItem =
-          itemsDelCarrito.reduce(
-            (max, ic) => Math.max(max, Number(ic.idItemCarrito)),
-            0
-          ) + 1;
-
-        const creado = await api.create('itemsCarrito', {
-          idCarrito: carritoActivo.idCarrito,
-          idItemCarrito: siguienteIdItem,
-          idPrenda: prendaActual.idPrenda,
-          cantidadAgregada: cantidad,
-        });
-        setItemsCarrito((prev) => [...prev, creado]);
-      }
-
       notificar(
         'ok',
-        `Se agregó "${prendaActual.nombre}" (${cantidad} und.) al carrito.`
+        `Se agregó "${prendaActual.nombre}" (${cantidad} und.) a tu carrito (${resumen.unidades} und. en total).`
       );
     } catch (err) {
       notificar('error', err.message);
     }
   };
 
-  // Guardar o quitar de lista de deseos
   const handleToggleDeseos = async () => {
+    if (!usuario) {
+      irALogin();
+      return;
+    }
+    if (!esCliente) {
+      notificar('error', 'Solo las cuentas con rol Cliente tienen lista de deseos.');
+      return;
+    }
     if (!prendaActual) return;
+
     try {
       let lista = listaCliente;
       if (!lista) {
         lista = await api.create('listasDeseos', {
-          idCliente: Number(clienteActivoId),
+          idCliente: clienteActivoId,
         });
         setListasDeseos((prev) => [...prev, lista]);
       }
@@ -321,9 +288,16 @@ export default function ProductoDetalle() {
     }
   };
 
-  // Publicar reseña (RN-10: puntuación entre 1 y 5)
   const handlePublicarResenia = async (e) => {
     e.preventDefault();
+    if (!usuario) {
+      irALogin();
+      return;
+    }
+    if (!esCliente) {
+      notificar('error', 'Solo las cuentas con rol Cliente pueden publicar reseñas.');
+      return;
+    }
     if (!prendaActual) return;
 
     const comentarioLimpio = textoResenia.trim();
@@ -339,7 +313,7 @@ export default function ProductoDetalle() {
     try {
       setEnviandoResenia(true);
       const nueva = await api.create('resenias', {
-        idCliente: Number(clienteActivoId),
+        idCliente: clienteActivoId,
         idPrenda: prendaActual.idPrenda,
         textoResenia: comentarioLimpio,
         puntuacion: Number(puntuacion),
@@ -378,7 +352,6 @@ export default function ProductoDetalle() {
 
   return (
     <div className="pd-wrap">
-      {/* Barra superior: ruta, selector rápido de prenda y cliente de prueba */}
       <div className="pd-toolbar">
         <nav className="pd-breadcrumb small">
           <Link to="/">Inicio</Link>
@@ -403,22 +376,18 @@ export default function ProductoDetalle() {
             </select>
           </label>
 
-          <label className="pd-control-item small">
-            <span>Cliente:</span>
-            <select
-              value={clienteActivoId}
-              onChange={(e) => setClienteActivoId(Number(e.target.value))}
-            >
-              {clientes.map((c) => {
-                const u = usuarios.find((usr) => usr.idUsuario === c.idCliente);
-                return (
-                  <option key={c.idCliente} value={c.idCliente}>
-                    {u ? u.nombre : `Cliente #${c.idCliente}`}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
+          {usuario ? (
+            <div className="pd-control-item small">
+              <span>Cuenta:</span>
+              <strong>
+                {usuario.nombre} ({rolReal || 'Verificando...'})
+              </strong>
+            </div>
+          ) : (
+            <button type="button" className="btn btn-sm btn-primary" onClick={irALogin}>
+              Iniciar sesión
+            </button>
+          )}
         </div>
       </div>
 
@@ -436,7 +405,7 @@ export default function ProductoDetalle() {
         </div>
       )}
 
-      {/* BLOQUE 1: DETALLE DEL PRODUCTO INDIVIDUAL */}
+      {/* BLOQUE 1: DETALLE DEL PRODUCTO */}
       <section className="card pd-producto-grid">
         <div className="pd-galeria">
           {ofertaVigente && (
@@ -522,7 +491,6 @@ export default function ProductoDetalle() {
             )}
           </div>
 
-          {/* Selector de variantes de talla / color */}
           {variantes.length > 1 && (
             <div className="pd-variantes">
               <p className="small muted">Otras combinaciones disponibles:</p>
@@ -544,54 +512,69 @@ export default function ProductoDetalle() {
             </div>
           )}
 
-          {/* Controles de compra */}
-          <div className="pd-compra-bar">
-            <div className="pd-qty">
-              <button
-                type="button"
-                disabled={sinStock || cantidad <= 1}
-                onClick={() => setCantidad((c) => Math.max(1, c - 1))}
-              >
-                −
-              </button>
-              <span>{sinStock ? 0 : cantidad}</span>
-              <button
-                type="button"
-                disabled={sinStock || cantidad >= prendaActual.stock}
-                onClick={() =>
-                  setCantidad((c) => Math.min(prendaActual.stock, c + 1))
-                }
-              >
-                +
+          {!usuario ? (
+            <div className="pd-auth-gate">
+              <p className="small" style={{ margin: 0 }}>
+                Inicia sesión con una cuenta de <strong>Cliente</strong> para agregar prendas al carrito o guardarlas en deseos.
+              </p>
+              <button type="button" className="btn btn-primary" onClick={irALogin}>
+                Iniciar sesión para comprar
               </button>
             </div>
+          ) : !esCliente ? (
+            <div className="pd-auth-gate">
+              <p className="small muted" style={{ margin: 0 }}>
+                Las compras y la lista de deseos solo están habilitadas para cuentas con rol <strong>Cliente</strong>.
+              </p>
+            </div>
+          ) : (
+            <div className="pd-compra-bar">
+              <div className="pd-qty">
+                <button
+                  type="button"
+                  disabled={sinStock || cantidad <= 1}
+                  onClick={() => setCantidad((c) => Math.max(1, c - 1))}
+                >
+                  −
+                </button>
+                <span>{sinStock ? 0 : cantidad}</span>
+                <button
+                  type="button"
+                  disabled={sinStock || cantidad >= prendaActual.stock}
+                  onClick={() =>
+                    setCantidad((c) => Math.min(prendaActual.stock, c + 1))
+                  }
+                >
+                  +
+                </button>
+              </div>
 
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={sinStock}
-              onClick={handleAgregarCarrito}
-            >
-              {sinStock ? 'Sin stock' : 'Agregar al carrito'}
-            </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={sinStock}
+                onClick={handleAgregarCarrito}
+              >
+                {sinStock ? 'Sin stock' : 'Agregar al carrito'}
+              </button>
 
-            <button
-              type="button"
-              className={`btn ${relacionDeseoActual ? 'pd-btn-deseo-activo' : ''}`}
-              onClick={handleToggleDeseos}
-            >
-              {relacionDeseoActual ? '♥ En lista de deseos' : '♡ Guardar en deseos'}
-            </button>
-          </div>
+              <button
+                type="button"
+                className={`btn ${relacionDeseoActual ? 'pd-btn-deseo-activo' : ''}`}
+                onClick={handleToggleDeseos}
+              >
+                {relacionDeseoActual ? '♥ En lista de deseos' : '♡ Guardar en deseos'}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* BLOQUE 2: SISTEMA DE RESEÑAS INTEGRADO */}
+      {/* BLOQUE 2: RESEÑAS Y CALIFICACIONES */}
       <section className="pd-resenias-section">
         <h2 className="section-title">Reseñas y calificaciones</h2>
 
         <div className="pd-resenias-grid">
-          {/* Panel izquierdo: resumen + formulario */}
           <div className="card pad">
             <div className="pd-resumen-top">
               <span className="pd-nota-grande">
@@ -632,51 +615,78 @@ export default function ProductoDetalle() {
 
             <hr className="pd-divider" />
 
-            <form onSubmit={handlePublicarResenia} className="pd-form">
-              <h3>Deja tu opinión</h3>
-              <div className="pd-stars-input" role="radiogroup" aria-label="Puntuación">
-                {[1, 2, 3, 4, 5].map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    className={`pd-star-btn ${
-                      num <= (hoverEstrella || puntuacion) ? 'on' : ''
-                    }`}
-                    onMouseEnter={() => setHoverEstrella(num)}
-                    onMouseLeave={() => setHoverEstrella(0)}
-                    onClick={() => setPuntuacion(num)}
-                    aria-label={`${num} estrellas`}
-                  >
-                    ★
-                  </button>
-                ))}
-                <span className="muted small">{puntuacion} / 5</span>
+            {!usuario ? (
+              <div className="pd-auth-gate-col">
+                <h3>Deja tu opinión</h3>
+                <p className="muted small" style={{ margin: 0 }}>
+                  Debes iniciar sesión como cliente para calificar esta prenda y publicar una reseña.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ width: '100%' }}
+                  onClick={irALogin}
+                >
+                  Iniciar sesión para opinar
+                </button>
               </div>
-
-              <div className="field">
-                <label htmlFor="texto-resenia">Comentario</label>
-                <textarea
-                  id="texto-resenia"
-                  rows="3"
-                  placeholder="Comparte tu experiencia con la talla, calidad o material..."
-                  value={textoResenia}
-                  onChange={(e) => setTextoResenia(e.target.value)}
-                  required
-                />
+            ) : !esCliente ? (
+              <div className="pd-auth-gate-col">
+                <h3>Deja tu opinión</h3>
+                <p className="muted small" style={{ margin: 0 }}>
+                  Solo las cuentas con rol <strong>Cliente</strong> pueden publicar reseñas.
+                </p>
               </div>
+            ) : (
+              <form onSubmit={handlePublicarResenia} className="pd-form">
+                <h3>Deja tu opinión</h3>
+                <p className="muted small" style={{ marginTop: 0 }}>
+                  Publicando como <strong>{usuario.nombre}</strong>
+                </p>
 
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={enviandoResenia}
-                style={{ marginTop: '0.75rem', width: '100%' }}
-              >
-                {enviandoResenia ? 'Publicando...' : 'Publicar reseña'}
-              </button>
-            </form>
+                <div className="pd-stars-input" role="radiogroup" aria-label="Puntuación">
+                  {[1, 2, 3, 4, 5].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      className={`pd-star-btn ${
+                        num <= (hoverEstrella || puntuacion) ? 'on' : ''
+                      }`}
+                      onMouseEnter={() => setHoverEstrella(num)}
+                      onMouseLeave={() => setHoverEstrella(0)}
+                      onClick={() => setPuntuacion(num)}
+                      aria-label={`${num} estrellas`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                  <span className="muted small">{puntuacion} / 5</span>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="texto-resenia">Comentario</label>
+                  <textarea
+                    id="texto-resenia"
+                    rows="3"
+                    placeholder="Comparte tu experiencia con la talla, calidad o material..."
+                    value={textoResenia}
+                    onChange={(e) => setTextoResenia(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={enviandoResenia}
+                  style={{ marginTop: '0.75rem', width: '100%' }}
+                >
+                  {enviandoResenia ? 'Publicando...' : 'Publicar reseña'}
+                </button>
+              </form>
+            )}
           </div>
 
-          {/* Panel derecho: listado de reseñas */}
           <div className="pd-comentarios">
             {reseniasPrenda.length === 0 ? (
               <div className="card empty">

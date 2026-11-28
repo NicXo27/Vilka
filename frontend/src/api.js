@@ -43,8 +43,6 @@ async function http(method, path, body) {
 }
 
 const keyPath = (t, row) => pkOf(t, row).map(encodeURIComponent).join('/');
-
-// Ejecuta la llamada simulada como promesa para que los errores lleguen igual
 const run = (fn) => { try { return Promise.resolve(fn()); } catch (e) { return Promise.reject(e); } };
 
 async function mockProductos() {
@@ -138,12 +136,10 @@ export const api = {
 
   view: (vKey) =>
     USE_MOCK ? run(() => mock.view(vKey)) : http('GET', VIEWS[vKey].endpoint),
-  // Vitrina de la tienda: GET /api/tienda/productos (rol vilka_app).
-  // En modo simulado se arma con las mismas reglas que la consulta SQL.
+
   productos: () =>
     USE_MOCK ? mockProductos() : http('GET', 'tienda/productos'),
 
-  // Carrito del cliente: POST /api/tienda/carrito/items y GET /api/tienda/carrito/{idCliente}
   agregarAlCarrito: (idCliente, idPrenda, cantidad = 1) =>
     USE_MOCK
       ? mockAgregarAlCarrito(idCliente, idPrenda, cantidad)
@@ -176,33 +172,73 @@ export const api = {
         })
       : http('POST', 'auth/login', credenciales),
 
-  registro: (datos) =>
-    USE_MOCK
-      ? run(() => {
-          const rol = (datos.rol || 'CLIENTE').toUpperCase();
-          const creado = mock.create('usuario', {
-            nombre: datos.nombre,
-            correo: datos.correo,
-            contrasenia: datos.contrasenia,
-            telefono: datos.telefono || null,
-          });
-          let idCarritoActivo = null;
-          if (rol === 'CLIENTE') {
-            mock.create('cliente', { id_cliente: creado.id_usuario, direccion_envio: datos.direccionEnvio });
-            const car = mock.create('carrito', { id_cliente: creado.id_usuario, estado_carrito: 'Activo' });
-            mock.create('lista_deseos', { id_cliente: creado.id_usuario });
-            idCarritoActivo = car.id_carrito;
-          } else {
-            mock.create('vendedor', { id_vendedor: creado.id_usuario, reputacion_promedio: 0, comisiones_acumuladas: 0 });
-          }
-          return {
-            idUsuario: creado.id_usuario,
-            nombre: creado.nombre,
-            correo: creado.correo,
-            rol,
-            idCarritoActivo,
-            mensaje: 'Cuenta creada correctamente (simulado)',
-          };
-        })
-      : http('POST', 'auth/registro', datos),
+  // Registro público: siempre crea un usuario normal (CLIENTE).
+  // Se ignora cualquier intento de enviar otro rol desde el navegador.
+  registro: (datos) => {
+    const payloadSeguro = {
+      nombre: datos.nombre,
+      correo: datos.correo,
+      telefono: datos.telefono || null,
+      contrasenia: datos.contrasenia,
+      rol: 'CLIENTE',
+      direccionEnvio: datos.direccionEnvio,
+    };
+
+    if (USE_MOCK) {
+      return run(() => {
+        const creado = mock.create('usuario', {
+          nombre: payloadSeguro.nombre,
+          correo: payloadSeguro.correo,
+          contrasenia: payloadSeguro.contrasenia,
+          telefono: payloadSeguro.telefono,
+        });
+        mock.create('cliente', {
+          id_cliente: creado.id_usuario,
+          direccion_envio: payloadSeguro.direccionEnvio,
+        });
+        const car = mock.create('carrito', {
+          id_cliente: creado.id_usuario,
+          estado_carrito: 'Activo',
+        });
+        mock.create('lista_deseos', { id_cliente: creado.id_usuario });
+        return {
+          idUsuario: creado.id_usuario,
+          nombre: creado.nombre,
+          correo: creado.correo,
+          rol: 'CLIENTE',
+          idCarritoActivo: car.id_carrito,
+          mensaje: 'Cuenta creada correctamente (simulado)',
+        };
+      });
+    }
+
+    return http('POST', 'auth/registro', payloadSeguro);
+  },
+
+  // Verifica contra la base de datos cuál es el rol real del usuario
+  // para evitar manipulación manual en localStorage.
+verificarRolReal: async (usuario) => {
+    if (!usuario?.idUsuario) return null;
+    const id = Number(usuario.idUsuario);
+    try {
+      const [admins, vendedores, clientes] = await Promise.all([
+        api.list('administradores').catch(() => []),
+        api.list('vendedores').catch(() => []),
+        api.list('clientes').catch(() => []),
+      ]);
+
+      if ((admins || []).some((a) => Number(a.idAdministrador ?? a.id_administrador) === id)) {
+        return 'ADMINISTRADOR';
+      }
+      if ((vendedores || []).some((v) => Number(v.idVendedor ?? v.id_vendedor) === id)) {
+        return 'VENDEDOR';
+      }
+      if ((clientes || []).some((c) => Number(c.idCliente ?? c.id_cliente) === id)) {
+        return 'CLIENTE';
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
 };
