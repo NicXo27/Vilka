@@ -45,7 +45,7 @@ Prioridad: **A** = rompe una regla entregada o se nota en la demo · **B** = el 
 | ✅ C-15 | B | Las FK se crean dos veces: en línea en el `CREATE TABLE` y luego con DROP + ADD. Es confuso. | Declararlas una sola vez, con nombre, dentro del `CREATE TABLE`. |
 | C-16 | C | El CHECK de contraseña se llama `chk_constraseña` (con errata y "ñ" en el nombre). Además valida mayúscula y número sobre el valor guardado, que según RNF-01 debería ser un hash. | Renombrar a `chk_contrasenia`. Validar la contraseña en texto plano en el backend y guardar un hash BCrypt. El CHECK solo debería validar el formato del hash (o eliminarse). |
 | C-17 | C | RN-02: nada impide que un mismo usuario sea cliente y vendedor a la vez, y la regla menciona una entidad "Rol" que no existe. | Aceptar los subtipos solapados y ajustar el texto de RN-02, o agregar `Usuario.Tipo` con un CHECK. |
-| C-18 | C | `Calificacion_Vendedor` se liga al `Pedido`; si el pedido es autónomo (sin vendedor) la calificación queda sin vendedor. | Trigger o CHECK que exija `Pedido.ID_Vendedor IS NOT NULL`. |
+| ✅ C-18 | C | `Calificacion_Vendedor` se liga al `Pedido`; si el pedido es autónomo (sin vendedor) la calificación queda sin vendedor. | Trigger o CHECK que exija `Pedido.ID_Vendedor IS NOT NULL`. |
 | ✅ C-19 | C | `v_reporte_ventas_categoria` calcula `AVG(pr.Precio)` después del JOIN con `Detalle_Pedido`: con más ventas por prenda, el promedio se infla (el lab de la sem. 13 lo advierte). | Calcular el promedio con una subconsulta sobre `Prenda`. |
 
 Hecho el 2026-11-22 (marcado con ✅): CHECK de RN-03/10/14/15, FK RESTRICT y triggers para RN-05, RN-09, RN-11, RN-12 y RN-16, más la función `realizar_pedido(cliente, metodo_pago, vendedor)`, que ejecuta `vilka_app`. Cada regla se probó en psql y por la API. Ver `sql/02_constraints.sql` y `sql/05_triggers.sql`.
@@ -69,6 +69,7 @@ Comisiones, reputación y nombres (2026-11-28: C-09, C-10, C-11, C-13, C-19):
 - Cada pedido guarda en `Porcentaje_Comision` el porcentaje que tenía el vendedor al vender: cambiarlo después no altera las ventas pasadas. Por defecto es 5 % (**supuesto, por confirmar con el equipo**).
 - `v_comision_pedido` es la única definición del cálculo: solo cuentan pagos aprobados y lo reembolsado no genera comisión (**supuesto, por confirmar**). P6 se responde agrupándola por trimestre.
 - `Vendedor.Activo`: un vendedor inactivo no puede asesorar ventas nuevas ni aparece en la tienda. En el seed, el vendedor 7 está inactivo.
+- C-18: `trg_calificacion_validar` solo acepta calificar pedidos con vendedor y pago aprobado.
 - Las 20 PK y 4 UNIQUE tienen nombre explícito (`pk_*`, `uq_*`).
 - Diccionario de datos: faltan las columnas nuevas (`Vendedor.Porcentaje_Comision`, `Vendedor.Activo`, `Pedido.Porcentaje_Comision`).
 - ⚠️ Después de cargar esta versión, el `00_drop.sql` anterior ya no puede borrar la BD (no conoce `v_comision_pedido`): al volver a una rama vieja hay que ejecutar antes `DROP VIEW v_comision_pedido;`.

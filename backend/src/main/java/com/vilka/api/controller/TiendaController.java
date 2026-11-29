@@ -1,6 +1,7 @@
 package com.vilka.api.controller;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -10,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -372,5 +374,98 @@ public class TiendaController {
                     """, idPedido));
             return pedido;
         });
+    }
+
+    /** Pedidos del cliente, del más reciente al más antiguo, con sus productos. */
+    @GetMapping("/clientes/{idCliente}/pedidos")
+    public List<Map<String, Object>> misPedidos(@PathVariable Integer idCliente) {
+        // El nombre del asesor sale de la vista pública: vilka_app no lee la tabla Vendedor
+        List<Map<String, Object>> pedidos = jdbc.queryForList("""
+                SELECT p.id_pedido           AS "idPedido",
+                       p.fecha_pedido        AS "fechaPedido",
+                       p.monto_total         AS "montoTotal",
+                       pg.metodo_pago        AS "metodoPago",
+                       pg.estado_transaccion AS "estadoPago",
+                       p.id_vendedor         AS "idVendedor",
+                       v.vendedor_nombre     AS "vendedor",
+                       c.puntaje             AS "puntaje",
+                       c.comentario_asesoria AS "comentario",
+                       r.monto_devuelto      AS "montoDevuelto",
+                       r.fecha_solicitud     AS "fechaReembolso"
+                FROM pedido p
+                LEFT JOIN pago pg ON pg.id_pedido = p.id_pedido
+                LEFT JOIN v_vendedor_publico v ON v.id_vendedor = p.id_vendedor
+                LEFT JOIN calificacion_vendedor c ON c.id_pedido = p.id_pedido
+                LEFT JOIN reembolso r ON r.id_pedido = p.id_pedido
+                WHERE p.id_cliente = ?
+                ORDER BY p.fecha_pedido DESC, p.id_pedido DESC
+                """, idCliente);
+
+        // Una sola consulta para las líneas de todos los pedidos
+        Map<Object, List<Map<String, Object>>> lineas = new LinkedHashMap<>();
+        for (Map<String, Object> l : jdbc.queryForList("""
+                SELECT dp.id_pedido           AS "idPedido",
+                       dp.id_detalle          AS "idDetalle",
+                       pr.id_prenda           AS "idPrenda",
+                       pr.nombre              AS "nombre",
+                       pr.talla               AS "talla",
+                       pr.color               AS "color",
+                       dp.cantidad_solicitada AS "cantidad",
+                       dp.subtotal            AS "subtotal"
+                FROM detalle_pedido dp
+                JOIN pedido p ON p.id_pedido = dp.id_pedido
+                JOIN prenda pr ON pr.id_prenda = dp.id_prenda
+                WHERE p.id_cliente = ?
+                ORDER BY dp.id_pedido, dp.id_detalle
+                """, idCliente)) {
+            lineas.computeIfAbsent(l.get("idPedido"), k -> new ArrayList<>()).add(l);
+        }
+        pedidos.forEach(p -> p.put("lineas", lineas.getOrDefault(p.get("idPedido"), List.of())));
+        return pedidos;
+    }
+
+    /** Un cliente solo opera sobre sus pedidos; los ajenos responden igual que los inexistentes. */
+    private void exigirPedidoPropio(Integer idPedido, Integer idCliente) {
+        if (idCliente == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta idCliente");
+        }
+        if (jdbc.queryForList("SELECT 1 FROM pedido WHERE id_pedido = ? AND id_cliente = ?",
+                idPedido, idCliente).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró el pedido");
+        }
+    }
+
+    public record ReembolsoRequest(Integer idCliente, BigDecimal monto) { }
+
+    /** Reembolso total o parcial. RN-11 y RN-12 las valida la BD (trg_reembolso_validar). */
+    @PostMapping("/pedidos/{idPedido}/reembolso")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void pedirReembolso(@PathVariable Integer idPedido, @RequestBody ReembolsoRequest req) {
+        exigirPedidoPropio(idPedido, req.idCliente());
+        if (req.monto() == null || req.monto().signum() <= 0 || req.monto().stripTrailingZeros().scale() > 2) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El monto debe ser mayor que cero y tener máximo dos decimales");
+        }
+        try {
+            jdbc.update("INSERT INTO reembolso (id_pedido, monto_devuelto) VALUES (?, ?)", idPedido, req.monto());
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este pedido ya tiene un reembolso");
+        }
+    }
+
+    public record CalificacionRequest(Integer idCliente, Integer puntaje, String comentario) { }
+
+    /** Califica la asesoría. RN-10 y trg_calificacion_validar la revisan; la BD recalcula la reputación. */
+    @PostMapping("/pedidos/{idPedido}/calificacion")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void calificar(@PathVariable Integer idPedido, @RequestBody CalificacionRequest req) {
+        exigirPedidoPropio(idPedido, req.idCliente());
+        String comentario = req.comentario() == null || req.comentario().isBlank() ? null : req.comentario().trim();
+        try {
+            jdbc.update("INSERT INTO calificacion_vendedor (id_pedido, puntaje, comentario_asesoria) VALUES (?, ?, ?)",
+                    idPedido, req.puntaje(), comentario);
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya calificaste la asesoría de este pedido");
+        }
     }
 }

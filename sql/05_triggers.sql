@@ -396,6 +396,41 @@ BEGIN
 END;
 $$;
 
+-- ---------------------------------------------------------------------
+-- Solo se califica la asesoría de una compra pagada que tuvo vendedor: en
+-- una compra autónoma la calificación quedaría sin nadie a quien aplicarla.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_validar_calificacion()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_vendedor Pedido.ID_Vendedor%TYPE;
+    v_estado   Pago.Estado_Transaccion%TYPE;
+BEGIN
+    SELECT ID_Vendedor INTO v_vendedor FROM Pedido WHERE ID_Pedido = NEW.ID_Pedido;
+    IF NOT FOUND THEN
+        RETURN NEW;   -- la FK fk_calificacion_vendedor_pedido rechaza el registro
+    END IF;
+    IF v_vendedor IS NULL THEN
+        RAISE EXCEPTION 'El pedido % fue una compra autónoma: no tiene vendedor que calificar', NEW.ID_Pedido;
+    END IF;
+
+    SELECT Estado_Transaccion INTO v_estado FROM Pago WHERE ID_Pedido = NEW.ID_Pedido;
+    IF v_estado IS DISTINCT FROM 'Aprobado' THEN
+        RAISE EXCEPTION 'El pedido % no tiene un pago aprobado (estado: %): no se puede calificar',
+            NEW.ID_Pedido, COALESCE(v_estado, 'sin pago');
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_calificacion_validar
+    BEFORE INSERT OR UPDATE OF ID_Pedido ON Calificacion_Vendedor
+    FOR EACH ROW EXECUTE FUNCTION fn_validar_calificacion();
+
 CREATE TRIGGER trg_vendedor_calculados
     BEFORE INSERT OR UPDATE OF Reputacion_Promedio, Comisiones_Acumuladas ON Vendedor
     FOR EACH ROW EXECUTE FUNCTION fn_vendedor_calculados();
