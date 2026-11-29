@@ -72,8 +72,10 @@ export default function Dashboard() {
         <div className="card pad">
           <h3>Reportes y control</h3>
           <ul className="links">
+            <li><Link to="/consultas">Preguntas P1–P15 →</Link></li>
             <li><Link to="/reportes">Vistas SQL →</Link></li>
             <li><Link to="/auditoria">Registro de auditoría →</Link></li>
+            <li><Link to="/demo-bd">Demostración BD (CHECK, FK, DCL, RLS) →</Link></li>
           </ul>
         </div>
       </div>

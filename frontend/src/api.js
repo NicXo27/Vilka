@@ -156,6 +156,10 @@ export const api = {
       ? run(() => mock.eliminarAuditoria(idAuditoria))
       : http('DELETE', `auditoria/${encodeURIComponent(idAuditoria)}`),
 
+  demoPruebas: () => http('GET', 'demo/pruebas'),
+  demoEjecutar: (id) => http('POST', `demo/ejecutar/${encodeURIComponent(id)}`),
+  demoEjecutarTodas: () => http('POST', 'demo/ejecutar-todas'),
+
   productos: () =>
     USE_MOCK ? mockProductos() : http('GET', 'tienda/productos'),
 
