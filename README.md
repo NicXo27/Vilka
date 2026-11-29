@@ -12,13 +12,13 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 
 ## 📊 Planeación y Estado del Proyecto
 
-**Avance general:** `13 completadas` · `1 en curso` · `9 pendientes`
+**Avance general:** `14 completadas` · `1 en curso` · `8 pendientes`
 
 | Módulo | Completadas | En curso | Pendientes |
 | :--- | :---: | :---: | :---: |
 | **Tienda (cliente)** | 7 | 1 | 2 |
 | **Panel del vendedor** | 0 | 0 | 4 |
-| **Panel de gerencia** | 3 | 0 | 2 |
+| **Panel de gerencia** | 4 | 0 | 1 |
 | **Acceso y roles** | 3 | 0 | 1 |
 
 ### 1. Tienda (Cliente)
@@ -52,7 +52,7 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 | ✅ | **CRUD de las 19 tablas** | Administración completa de entidades |
 | ✅ | **Reportes con las 4 vistas** | Consultas sobre vistas SQL |
 | ⬜ | **Inventario con `vilka_inventario`** | Control de stock usando su rol específico |
-| ⬜ | **Reportes analíticos adicionales** | Más vendidos, vendedor más solicitado y % asesoradas vs. autónomas |
+| ✅ | **Reportes analíticos adicionales** | Preguntas P1–P15 con su SQL: más vendidos, vendedor más solicitado y % asesoradas vs. autónomas |
 | ✅ | **Registro de auditoría** | Historial de cambios sobre tablas críticas *(Sebastián)* |
 
 ### 4. Acceso y Roles
@@ -78,6 +78,7 @@ Vilka/
 │   ├── 04_seed.sql          # Datos de prueba
 │   ├── 05_triggers.sql      # Triggers de reglas de negocio y función realizar_pedido()
 │   ├── 06_dcl.sql           # Roles, usuarios y permisos mínimos
+│   ├── 07_consultas.sql     # Vistas de las preguntas P1–P15 y su permiso de lectura
 │   └── cargar_bd.ps1        # Crea la base si no existe y ejecuta todo lo anterior
 ├── backend/                 # API REST en Spring Boot 3.5 (Java 17+, JPA, PostgreSQL)
 └── frontend/                # Interfaz web en React + Vite
@@ -105,10 +106,10 @@ $env:PGPASSWORD = "tu_clave_de_postgres"
 .\sql\cargar_bd.ps1
 ```
 
-- Crea la base `vilka` si no existe y ejecuta los scripts `00` a `06` en una sola transacción (si algo falla, la base permanece intacta).
+- Crea la base `vilka` si no existe y ejecuta los scripts `00` a `07` en una sola transacción (si algo falla, la base permanece intacta).
 - Puedes ejecutarlo las veces que necesites para restaurar los datos de prueba.
 - Si `psql` no está en el `PATH`, el script lo busca automáticamente en `C:\Program Files\PostgreSQL\*\bin`.
-- **Alternativa sin PowerShell (pgAdmin):** ejecuta los archivos `sql/00_drop.sql` a `sql/06_dcl.sql` en orden sobre la base `vilka`.
+- **Alternativa sin PowerShell (pgAdmin):** ejecuta los archivos `sql/00_drop.sql` a `sql/07_consultas.sql` en orden sobre la base `vilka`.
 
 ### 2. Backend (puerto 8080)
 
@@ -123,7 +124,7 @@ El backend **no utiliza el superusuario `postgres`**: abre una conexión indepen
 | :--- | :--- | :--- |
 | `/api/{tabla}` *(administración)* | `vilka_admin` | Lee y modifica datos de todas las tablas. No puede borrar tablas, desactivar triggers ni alterar permisos |
 | `/api/tienda/...` *(tienda)* | `vilka_app` | Operaciones mínimas de cliente: catálogo, vista pública de vendedores y `realizar_pedido()` |
-| `/api/reportes/...` *(reportes)* | `vilka_reportes` | Solo lectura sobre vistas; sin acceso a tablas base |
+| `/api/reportes/...` y `/api/consultas/...` *(reportes)* | `vilka_reportes` | Solo lectura sobre vistas; sin acceso a tablas base |
 
 - **Verificación de conexiones:** consulta `GET /api/conexiones` para comprobar con qué rol entra cada pool.
 - **Variables de entorno opcionales:** si cambias las claves por defecto de `06_dcl.sql`, pásalas mediante `DB_ADMIN_PASSWORD`, `DB_APP_PASSWORD` y `DB_REPORTES_PASSWORD`. Para cambiar la ruta de conexión usa `DB_URL` (por defecto `jdbc:postgresql://localhost:5432/vilka`).
