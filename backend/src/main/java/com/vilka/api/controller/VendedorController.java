@@ -9,7 +9,8 @@ import org.springframework.web.bind.annotation.*;
 public class VendedorController extends SimpleCrudController<Vendedor> {
 
     public VendedorController(VendedorRepository repo) {
-        super(repo, "el vendedor", false, "idVendedor");
+        // reputación y comisiones las calcula la BD (trg_vendedor_calculados)
+        super(repo, "el vendedor", false, "idVendedor", "reputacionPromedio", "comisionesAcumuladas");
     }
 
     @Override

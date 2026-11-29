@@ -20,6 +20,12 @@ ALTER TABLE Vendedor
 ALTER TABLE Vendedor
 	ADD CONSTRAINT chk_comisiones_acumuladas CHECK(Comisiones_Acumuladas >= 0);
 
+ALTER TABLE Vendedor
+	ADD CONSTRAINT chk_vendedor_porcentaje_comision CHECK(Porcentaje_Comision BETWEEN 0 AND 100);
+
+ALTER TABLE Pedido
+	ADD CONSTRAINT chk_pedido_porcentaje_comision CHECK(Porcentaje_Comision BETWEEN 0 AND 100);
+
 ALTER TABLE Prenda
 	ADD CONSTRAINT chk_precio CHECK(Precio > 0);              -- RN-03
 

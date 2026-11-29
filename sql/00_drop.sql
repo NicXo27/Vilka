@@ -6,6 +6,7 @@
 -- =====================================================================
 
 DROP VIEW IF EXISTS v_auditoria,
+                    v_comision_pedido,
                     v_vendedor_publico,
                     v_cliente_seguridad,
                     v_prendas_disponibles,
@@ -41,5 +42,8 @@ DROP FUNCTION IF EXISTS realizar_pedido(INT, VARCHAR, INT),
                         fn_rn09_actualizar_monto_pedido(),
                         fn_rn11_rn12_validar_reembolso(),
                         fn_rn16_vaciar_carrito(),
+                        fn_vendedor_calculados(),
+                        fn_pedido_vendedor(),
+                        fn_refrescar_vendedor(),
                         fn_registrar_auditoria(),
                         fn_proteger_auditoria();

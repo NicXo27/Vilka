@@ -300,7 +300,7 @@ public class TiendaController {
         });
     }
 
-    /** Reputación pública de los vendedores (RF-05), sin comisiones. */
+    /** Reputación pública de los vendedores activos (RF-05), sin comisiones. */
     @GetMapping("/vendedores")
     public List<Map<String, Object>> vendedores() {
         return jdbc.queryForList("""
@@ -309,6 +309,7 @@ public class TiendaController {
                        reputacion_promedio  AS "reputacion",
                        total_calificaciones AS "totalCalificaciones"
                 FROM v_vendedor_publico
+                WHERE activo
                 ORDER BY reputacion_promedio DESC, id_vendedor
                 """);
     }

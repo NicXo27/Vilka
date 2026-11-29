@@ -18,11 +18,19 @@ public class Vendedor {
     @Column(name = "comisiones_acumuladas")
     private BigDecimal comisionesAcumuladas;
 
+    @Column(name = "porcentaje_comision")
+    private BigDecimal porcentajeComision;
+
+    @Column(name = "activo")
+    private Boolean activo;
+
     /** Replica los DEFAULT del SQL (JPA enviaría NULL explícito). */
     @PrePersist
     void valoresPorDefecto() {
         if (reputacionPromedio == null) reputacionPromedio = BigDecimal.ZERO;
         if (comisionesAcumuladas == null) comisionesAcumuladas = BigDecimal.ZERO;
+        if (porcentajeComision == null) porcentajeComision = new BigDecimal("5.00");
+        if (activo == null) activo = true;
     }
 
     public Integer getIdVendedor() { return idVendedor; }
@@ -33,4 +41,10 @@ public class Vendedor {
 
     public BigDecimal getComisionesAcumuladas() { return comisionesAcumuladas; }
     public void setComisionesAcumuladas(BigDecimal comisionesAcumuladas) { this.comisionesAcumuladas = comisionesAcumuladas; }
+
+    public BigDecimal getPorcentajeComision() { return porcentajeComision; }
+    public void setPorcentajeComision(BigDecimal porcentajeComision) { this.porcentajeComision = porcentajeComision; }
+
+    public Boolean getActivo() { return activo; }
+    public void setActivo(Boolean activo) { this.activo = activo; }
 }

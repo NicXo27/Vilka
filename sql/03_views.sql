@@ -26,7 +26,11 @@ SELECT
     COUNT(DISTINCT pr.ID_Prenda) AS total_prendas_catalogo,
     COALESCE(SUM(dp.Cantidad_Solicitada), 0) AS unidades_vendidas,
     COALESCE(SUM(dp.Subtotal), 0) AS ingresos_totales,
-    ROUND(COALESCE(AVG(pr.Precio), 0), 2) AS precio_promedio_prenda
+    -- El promedio va en una subconsulta: después del JOIN con Detalle_Pedido cada
+    -- prenda se repite una vez por venta y el AVG saldría inflado.
+    (SELECT ROUND(COALESCE(AVG(p2.Precio), 0), 2)
+       FROM Prenda p2
+      WHERE p2.ID_Categoria = c.ID_Categoria) AS precio_promedio_prenda
 FROM Categoria c
 LEFT JOIN Prenda pr ON c.ID_Categoria = pr.ID_Categoria
 LEFT JOIN Detalle_Pedido dp ON pr.ID_Prenda = dp.ID_Prenda
@@ -66,12 +70,32 @@ SELECT
     v.ID_Vendedor,
     u.Nombre AS vendedor_nombre,
     v.Reputacion_Promedio,
-    COUNT(c.ID_Calificacion) AS total_calificaciones
+    COUNT(c.ID_Calificacion) AS total_calificaciones,
+    v.Activo
 FROM Vendedor v
 JOIN Usuario u ON u.ID_Usuario = v.ID_Vendedor
 LEFT JOIN Pedido p ON p.ID_Vendedor = v.ID_Vendedor
 LEFT JOIN Calificacion_Vendedor c ON c.ID_Pedido = p.ID_Pedido
-GROUP BY v.ID_Vendedor, u.Nombre, v.Reputacion_Promedio;
+GROUP BY v.ID_Vendedor, u.Nombre, v.Reputacion_Promedio, v.Activo;
+
+-- VISTA: v_comision_pedido (reporte)
+-- Comisión que gana el vendedor por cada venta asesorada con pago aprobado.
+-- Lo reembolsado no genera comisión. Es la única definición del cálculo: de aquí
+-- salen Vendedor.Comisiones_Acumuladas y las comisiones por trimestre (P6).
+CREATE OR REPLACE VIEW v_comision_pedido AS
+SELECT
+    p.ID_Pedido,
+    p.ID_Vendedor,
+    u.Nombre AS vendedor_nombre,
+    p.Fecha_Pedido,
+    p.Monto_Total,
+    COALESCE(r.Monto_Devuelto, 0) AS monto_devuelto,
+    p.Porcentaje_Comision,
+    ROUND((p.Monto_Total - COALESCE(r.Monto_Devuelto, 0)) * p.Porcentaje_Comision / 100, 2) AS comision
+FROM Pedido p
+JOIN Usuario u ON u.ID_Usuario = p.ID_Vendedor
+JOIN Pago pg ON pg.ID_Pedido = p.ID_Pedido AND pg.Estado_Transaccion = 'Aprobado'
+LEFT JOIN Reembolso r ON r.ID_Pedido = p.ID_Pedido;
 
 -- VISTA: v_auditoria
 -- Expone el historial inmutable de cambios sobre tablas críticas (RNF-05)

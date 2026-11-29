@@ -1,14 +1,14 @@
 CREATE TABLE Usuario (
-    ID_Usuario SERIAL PRIMARY KEY,
+    ID_Usuario SERIAL CONSTRAINT pk_usuario PRIMARY KEY,
     Nombre VARCHAR(100) NOT NULL,
-    Correo VARCHAR(100) NOT NULL UNIQUE,
+    Correo VARCHAR(100) NOT NULL CONSTRAINT uq_usuario_correo UNIQUE,
     Contrasenia VARCHAR(255) NOT NULL,
     Telefono VARCHAR(20),
     Fecha_Registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE Notificacion (
-    ID_Notificacion SERIAL PRIMARY KEY,
+    ID_Notificacion SERIAL CONSTRAINT pk_notificacion PRIMARY KEY,
     ID_Usuario INT NOT NULL,
     Mensaje TEXT NOT NULL,
     Medio_Envio VARCHAR(50),
@@ -19,7 +19,7 @@ CREATE TABLE Notificacion (
 );
 
 CREATE TABLE Cliente (
-    ID_Cliente INT PRIMARY KEY,
+    ID_Cliente INT CONSTRAINT pk_cliente PRIMARY KEY,
     Direccion_Envio VARCHAR(255) NOT NULL,
     CONSTRAINT fk_cliente_usuario
         FOREIGN KEY (ID_Cliente) REFERENCES Usuario(ID_Usuario)
@@ -27,7 +27,7 @@ CREATE TABLE Cliente (
 );
 
 CREATE TABLE Administrador (
-    ID_Administrador INT PRIMARY KEY,
+    ID_Administrador INT CONSTRAINT pk_administrador PRIMARY KEY,
     Nivel_Permisos VARCHAR(50) NOT NULL,
     CONSTRAINT fk_administrador_usuario
         FOREIGN KEY (ID_Administrador) REFERENCES Usuario(ID_Usuario)
@@ -35,9 +35,11 @@ CREATE TABLE Administrador (
 );
 
 CREATE TABLE Vendedor (
-    ID_Vendedor INT PRIMARY KEY,
+    ID_Vendedor INT CONSTRAINT pk_vendedor PRIMARY KEY,
     Reputacion_Promedio DECIMAL(3, 2) DEFAULT 0.00,
     Comisiones_Acumuladas DECIMAL(10, 2) DEFAULT 0.00,
+    Porcentaje_Comision DECIMAL(5, 2) NOT NULL DEFAULT 5.00,   -- el que gana en sus próximas ventas
+    Activo BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT fk_vendedor_usuario
         FOREIGN KEY (ID_Vendedor) REFERENCES Usuario(ID_Usuario)
         ON DELETE CASCADE ON UPDATE CASCADE
@@ -47,7 +49,7 @@ CREATE TABLE Vendedor (
 -- 2. Catálogo, categorías y ofertas
 -- ---------------------------------------------------------------------
 CREATE TABLE Categoria (
-    ID_Categoria SERIAL PRIMARY KEY,
+    ID_Categoria SERIAL CONSTRAINT pk_categoria PRIMARY KEY,
     Nombre_Categoria VARCHAR(100) NOT NULL,
     ID_Administrador INT,
     CONSTRAINT fk_categoria_administrador
@@ -56,7 +58,7 @@ CREATE TABLE Categoria (
 );
 
 CREATE TABLE Prenda (
-    ID_Prenda SERIAL PRIMARY KEY,
+    ID_Prenda SERIAL CONSTRAINT pk_prenda PRIMARY KEY,
     ID_Categoria INT NOT NULL,
     Nombre VARCHAR(100) NOT NULL,
     Talla VARCHAR(10) NOT NULL,
@@ -70,7 +72,7 @@ CREATE TABLE Prenda (
 );
 
 CREATE TABLE Oferta (
-    ID_Oferta SERIAL PRIMARY KEY,
+    ID_Oferta SERIAL CONSTRAINT pk_oferta PRIMARY KEY,
     ID_Vendedor INT NOT NULL,
     Fecha_Inicio DATE NOT NULL,
     Fecha_Fin DATE NOT NULL,
@@ -83,7 +85,7 @@ CREATE TABLE Oferta (
 CREATE TABLE Oferta_Prenda (
     ID_Oferta INT NOT NULL,
     ID_Prenda INT NOT NULL,
-    PRIMARY KEY (ID_Oferta, ID_Prenda),
+    CONSTRAINT pk_oferta_prenda PRIMARY KEY (ID_Oferta, ID_Prenda),
     CONSTRAINT fk_oferta_prenda_oferta
         FOREIGN KEY (ID_Oferta) REFERENCES Oferta(ID_Oferta)
         ON DELETE CASCADE ON UPDATE CASCADE,
@@ -96,7 +98,7 @@ CREATE TABLE Oferta_Prenda (
 -- 3. Carrito, lista de deseos y reseñas
 -- ---------------------------------------------------------------------
 CREATE TABLE Carrito (
-    ID_Carrito SERIAL PRIMARY KEY,
+    ID_Carrito SERIAL CONSTRAINT pk_carrito PRIMARY KEY,
     ID_Cliente INT NOT NULL,
     Estado_Carrito VARCHAR(50) NOT NULL DEFAULT 'Activo',
     CONSTRAINT fk_carrito_cliente
@@ -110,7 +112,7 @@ CREATE TABLE Item_Carrito (
     ID_Item_Carrito INT NOT NULL,
     ID_Prenda INT NOT NULL,
     Cantidad_Agregada INT NOT NULL DEFAULT 1,
-    PRIMARY KEY (ID_Carrito, ID_Item_Carrito),
+    CONSTRAINT pk_item_carrito PRIMARY KEY (ID_Carrito, ID_Item_Carrito),
     CONSTRAINT fk_item_carrito_carrito
         FOREIGN KEY (ID_Carrito) REFERENCES Carrito(ID_Carrito)
         ON DELETE CASCADE ON UPDATE CASCADE,
@@ -120,7 +122,7 @@ CREATE TABLE Item_Carrito (
 );
 
 CREATE TABLE Lista_Deseos (
-    ID_Lista SERIAL PRIMARY KEY,
+    ID_Lista SERIAL CONSTRAINT pk_lista_deseos PRIMARY KEY,
     ID_Cliente INT NOT NULL,
     Fecha_Creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_lista_deseos_cliente
@@ -131,7 +133,7 @@ CREATE TABLE Lista_Deseos (
 CREATE TABLE Lista_Deseos_Prenda (
     ID_Lista INT NOT NULL,
     ID_Prenda INT NOT NULL,
-    PRIMARY KEY (ID_Lista, ID_Prenda),
+    CONSTRAINT pk_lista_deseos_prenda PRIMARY KEY (ID_Lista, ID_Prenda),
     CONSTRAINT fk_lista_deseos_prenda_lista_deseos
         FOREIGN KEY (ID_Lista) REFERENCES Lista_Deseos(ID_Lista)
         ON DELETE CASCADE ON UPDATE CASCADE,
@@ -141,7 +143,7 @@ CREATE TABLE Lista_Deseos_Prenda (
 );
 
 CREATE TABLE Resenia (
-    ID_Resenia SERIAL PRIMARY KEY,
+    ID_Resenia SERIAL CONSTRAINT pk_resenia PRIMARY KEY,
     ID_Cliente INT NOT NULL,
     ID_Prenda INT NOT NULL,
     Texto_Resenia TEXT NOT NULL,
@@ -158,11 +160,12 @@ CREATE TABLE Resenia (
 -- 4. Pedidos, detalles, pagos, calificaciones y reembolsos
 -- ---------------------------------------------------------------------
 CREATE TABLE Pedido (
-    ID_Pedido SERIAL PRIMARY KEY,
+    ID_Pedido SERIAL CONSTRAINT pk_pedido PRIMARY KEY,
     ID_Cliente INT NOT NULL,
     ID_Vendedor INT NULL,
     Fecha_Pedido TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     Monto_Total DECIMAL(10, 2) NOT NULL,
+    Porcentaje_Comision DECIMAL(5, 2) NOT NULL DEFAULT 0.00,   -- el del vendedor al momento de la venta
     CONSTRAINT fk_pedido_cliente
         FOREIGN KEY (ID_Cliente) REFERENCES Cliente(ID_Cliente)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -179,7 +182,7 @@ CREATE TABLE Detalle_Pedido (
     ID_Oferta INT NULL,
     Cantidad_Solicitada INT NOT NULL,
     Subtotal DECIMAL(10, 2) NOT NULL,
-    PRIMARY KEY (ID_Pedido, ID_Detalle),
+    CONSTRAINT pk_detalle_pedido PRIMARY KEY (ID_Pedido, ID_Detalle),
     CONSTRAINT fk_detalle_pedido_pedido
         FOREIGN KEY (ID_Pedido) REFERENCES Pedido(ID_Pedido)
         ON DELETE CASCADE ON UPDATE CASCADE,
@@ -192,8 +195,8 @@ CREATE TABLE Detalle_Pedido (
 );
 
 CREATE TABLE Calificacion_Vendedor (
-    ID_Calificacion SERIAL PRIMARY KEY,
-    ID_Pedido INT NOT NULL UNIQUE,
+    ID_Calificacion SERIAL CONSTRAINT pk_calificacion_vendedor PRIMARY KEY,
+    ID_Pedido INT NOT NULL CONSTRAINT uq_calificacion_vendedor_pedido UNIQUE,
     Puntaje INT NOT NULL,
     Comentario_Asesoria TEXT,
     CONSTRAINT fk_calificacion_vendedor_pedido
@@ -202,8 +205,8 @@ CREATE TABLE Calificacion_Vendedor (
 );
 
 CREATE TABLE Pago (
-    ID_Pago SERIAL PRIMARY KEY,
-    ID_Pedido INT NOT NULL UNIQUE,
+    ID_Pago SERIAL CONSTRAINT pk_pago PRIMARY KEY,
+    ID_Pedido INT NOT NULL CONSTRAINT uq_pago_pedido UNIQUE,
     Metodo_Pago VARCHAR(50) NOT NULL,
     Estado_Transaccion VARCHAR(50) NOT NULL,
     CONSTRAINT fk_pago_pedido
@@ -212,8 +215,8 @@ CREATE TABLE Pago (
 );
 
 CREATE TABLE Reembolso (
-    ID_Reembolso SERIAL PRIMARY KEY,
-    ID_Pedido INT NOT NULL UNIQUE,
+    ID_Reembolso SERIAL CONSTRAINT pk_reembolso PRIMARY KEY,
+    ID_Pedido INT NOT NULL CONSTRAINT uq_reembolso_pedido UNIQUE,
     Monto_Devuelto DECIMAL(10, 2) NOT NULL,
     Fecha_Solicitud TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_reembolso_pedido
@@ -225,7 +228,7 @@ CREATE TABLE Reembolso (
 -- 5. Registro de auditoría (RNF-05)
 -- ---------------------------------------------------------------------
 CREATE TABLE Auditoria (
-    ID_Auditoria SERIAL PRIMARY KEY,
+    ID_Auditoria SERIAL CONSTRAINT pk_auditoria PRIMARY KEY,
     Tabla_Afectada VARCHAR(50) NOT NULL,
     Operacion VARCHAR(10) NOT NULL,
     ID_Registro INT NOT NULL,
