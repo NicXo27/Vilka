@@ -12,8 +12,8 @@ Documentos de referencia (fuera del repo): `Entrega1_Vikla_020-85.pdf`, `1_Lab_L
 |---|---|
 | 0. Repo y entorno | ✅ Hecha (código en el repo, `.gitignore`, Maven Wrapper; todo en GitHub) |
 | 1. Base de datos local + correcciones del SQL | 🟡 Prioridades A y B hechas; solo falta C-17 |
-| 2. Backend Spring Boot | 🟡 Faltan los endpoints de demostración (violar un CHECK, una FK y un permiso) |
-| 3. Frontend | 🟡 Tienda, vendedor y gerencia completos; falta la página de demostración de restricciones y roles |
+| 2. Backend Spring Boot | 🟡 En curso *(Sebastián)*: endpoints de demostración (violar un CHECK, una FK, un trigger y un permiso DCL/RLS) |
+| 3. Frontend | 🟡 En curso *(Sebastián)*: página de demostración de restricciones, triggers y roles (`/demo-bd`) |
 | 4. Todo en un solo servidor localhost | ⬜ |
 | 5. Pruebas y guion de demo | ⬜ |
 
