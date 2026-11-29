@@ -7,8 +7,11 @@
 --
 -- "Venta" = pedido con pago aprobado (v_venta): un pago pendiente o
 -- rechazado no es una venta.
--- =====================================================================
 
+-- =====================================================================
+-- VISTA BASE: v_venta
+-- Combina Pedido y Pago filtrando únicamente pedidos con Estado_Transaccion = 'Aprobado'.
+-- Centraliza la definición de "venta efectiva" usada por las consultas analíticas P1–P15.
 CREATE OR REPLACE VIEW v_venta AS
 SELECT p.ID_Pedido, p.ID_Cliente, p.ID_Vendedor, p.Fecha_Pedido, p.Monto_Total
 FROM Pedido p
@@ -116,6 +119,11 @@ ORDER BY categoria, p.Color;
 COMMENT ON VIEW v_p08_stock_categoria_color IS
 '¿Cuántas prendas hay disponibles en stock agrupadas por categoría y por color?';
 
+-- VISTA CON SUBCONSULTA (WHERE NOT EXISTS): v_p09_deseadas_nunca_compradas
+-- Combina Prenda y Lista_Deseos_Prenda y usa una subconsulta correlacionada
+-- con NOT EXISTS sobre Detalle_Pedido y v_venta para descartar cualquier prenda
+-- que ya haya tenido al menos una venta aprobada.
+-- Usada en el endpoint GET /api/consultas/9.
 CREATE OR REPLACE VIEW v_p09_deseadas_nunca_compradas AS
 SELECT p.ID_Prenda, p.Nombre, p.Talla, p.Color, COUNT(*) AS listas_de_deseos
 FROM Prenda p
@@ -138,6 +146,10 @@ COMMENT ON VIEW v_p10_reembolsos_ultimo_mes IS
 '¿Cuántos reembolsos se han solicitado en el último mes y a cuánto asciende el monto total devuelto?
 Último mes hacia atrás desde hoy, no el mes calendario.';
 
+-- VISTA CON SUBCONSULTA (WHERE NOT EXISTS): v_p11_baja_rotacion
+-- Identifica prendas sin movimiento reciente usando una subconsulta correlacionada
+-- con NOT EXISTS que verifica la ausencia de ventas aprobadas en los últimos 6 meses.
+-- Usada en el endpoint GET /api/consultas/11.
 CREATE OR REPLACE VIEW v_p11_baja_rotacion AS
 SELECT p.ID_Prenda, p.Nombre, p.Talla, p.Color, p.Stock
 FROM Prenda p
@@ -161,6 +173,11 @@ COMMENT ON VIEW v_p12_ticket_promedio IS
 '¿Cuál es el valor promedio (ticket promedio) de las compras realizadas en la plataforma?
 Valor al momento de comprar, sin descontar reembolsos posteriores.';
 
+-- VISTA CON SUBCONSULTAS (FROM + EXISTS): v_p13_ventas_con_oferta
+-- Usa una tabla derivada en el FROM con una subconsulta EXISTS sobre Detalle_Pedido
+-- para marcar cada venta aprobada que aplicó al menos una oferta (ID_Oferta IS NOT NULL),
+-- evitando contar dos veces un pedido con múltiples ítems en promoción.
+-- Usada en el endpoint GET /api/consultas/13.
 CREATE OR REPLACE VIEW v_p13_ventas_con_oferta AS
 SELECT COUNT(*) FILTER (WHERE con_oferta) AS ventas_con_oferta,
        COUNT(*) AS ventas,
@@ -181,6 +198,11 @@ ORDER BY Nombre, ID_Prenda;
 COMMENT ON VIEW v_p14_agotadas IS
 '¿Qué prendas específicas (con talla y color) presentan agotamiento total (stock igual a 0)?';
 
+-- VISTA CON SUBCONSULTA (WHERE IN): v_p15_resenias_clientes_autonomos
+-- Combina Resenia, Usuario y Prenda y filtra mediante una subconsulta IN sobre v_venta
+-- para incluir únicamente clientes que hayan realizado al menos una compra autónoma
+-- (ID_Vendedor IS NULL).
+-- Usada en el endpoint GET /api/consultas/15.
 CREATE OR REPLACE VIEW v_p15_resenias_clientes_autonomos AS
 SELECT u.Nombre AS cliente, p.Nombre AS prenda, r.Puntuacion, r.Texto_Resenia AS resenia
 FROM Resenia r

@@ -1,3 +1,8 @@
+-- VISTA: v_detalle_pedidos_cliente
+-- Combina Pedido, Cliente, Usuario, Detalle_Pedido y Prenda.
+-- Expone cada línea comprada con datos del cliente, prenda, talla, color,
+-- cantidad, subtotal y fecha del pedido.
+-- Usada en el endpoint GET /api/reportes/detalle-pedidos.
 CREATE OR REPLACE VIEW v_detalle_pedidos_cliente AS
 SELECT
     p.ID_Pedido,
@@ -41,7 +46,7 @@ ORDER BY ingresos_totales DESC;
 -- Filtra únicamente las prendas con Stock > 0 para el catálogo activo de la tienda.
 -- Incluye WITH CHECK OPTION para impedir modificaciones a través de la vista
 -- que dejen el stock en cero o negativo.
--- Usada en el endpoint GET /api/prendas/disponibles.
+-- Usada en el endpoint GET /api/reportes/prendas-disponibles.
 CREATE OR REPLACE VIEW v_prendas_disponibles AS
 SELECT ID_Prenda, ID_Categoria, Nombre, Talla, Color, Precio, Stock
 FROM Prenda
@@ -52,6 +57,7 @@ WITH CHECK OPTION;
 -- Combina Cliente y Usuario exponiendo solo datos no sensibles (sin Correo,
 -- Teléfono ni Contrasenia) para consultas de reportes y analítica.
 -- Usada por el rol de solo lectura (rol_lectura).
+-- Usada en el endpoint GET /api/reportes/clientes.
 CREATE OR REPLACE VIEW v_cliente_seguridad AS
 SELECT
     c.ID_Cliente,
@@ -65,6 +71,7 @@ JOIN Usuario u ON c.ID_Cliente = u.ID_Usuario;
 -- reputación y cuántas calificaciones la respaldan. Oculta las comisiones
 -- y los datos de contacto, así que vilka_app no necesita acceso a la tabla
 -- Vendedor ni a Usuario.
+-- Usada en el endpoint GET /api/tienda/vendedores.
 CREATE OR REPLACE VIEW v_vendedor_publico AS
 SELECT
     v.ID_Vendedor,
@@ -100,6 +107,7 @@ LEFT JOIN Reembolso r ON r.ID_Pedido = p.ID_Pedido;
 -- VISTA: v_auditoria
 -- Expone el historial inmutable de cambios sobre tablas críticas (RNF-05)
 -- para consulta desde el panel de gerencia y el rol de solo lectura (rol_lectura).
+-- Usada en el endpoint GET /api/auditoria.
 CREATE OR REPLACE VIEW v_auditoria AS
 SELECT
     ID_Auditoria,
