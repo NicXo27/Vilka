@@ -16,6 +16,11 @@ public class DetallePedidoController extends CrudController<DetallePedido, Detal
     @Override
     protected DetallePedidoId idDe(DetallePedido e) { return new DetallePedidoId(e.getIdPedido(), e.getIdDetalle()); }
 
+    @GetMapping("/{idPedido}/{idDetalle}")
+    public DetallePedido obtenerPorId(@PathVariable Integer idPedido, @PathVariable Integer idDetalle) {
+        return obtener(new DetallePedidoId(idPedido, idDetalle));
+    }
+
     @PutMapping("/{idPedido}/{idDetalle}")
     public DetallePedido actualizar(@PathVariable Integer idPedido, @PathVariable Integer idDetalle, @RequestBody DetallePedido cambios) {
         return actualizar(new DetallePedidoId(idPedido, idDetalle), cambios);

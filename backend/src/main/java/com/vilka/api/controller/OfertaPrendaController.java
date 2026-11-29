@@ -16,6 +16,11 @@ public class OfertaPrendaController extends CrudController<OfertaPrenda, OfertaP
     @Override
     protected OfertaPrendaId idDe(OfertaPrenda e) { return new OfertaPrendaId(e.getIdOferta(), e.getIdPrenda()); }
 
+    @GetMapping("/{idOferta}/{idPrenda}")
+    public OfertaPrenda obtenerPorId(@PathVariable Integer idOferta, @PathVariable Integer idPrenda) {
+        return obtener(new OfertaPrendaId(idOferta, idPrenda));
+    }
+
     @DeleteMapping("/{idOferta}/{idPrenda}")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void eliminar(@PathVariable Integer idOferta, @PathVariable Integer idPrenda) {

@@ -17,7 +17,7 @@ import java.util.Set;
  * Lógica CRUD común a todas las tablas.
  *  GET  /api/{recurso}  -> listar
  *  POST /api/{recurso}  -> crear
- * Las rutas con la clave en la URL (PUT y DELETE) las define cada subclase,
+ * Las rutas con la clave en la URL (GET por id, PUT y DELETE) las define cada subclase,
  * porque unas tablas tienen clave simple y otras compuesta.
  *
  * @param <T>  entidad
@@ -75,8 +75,13 @@ public abstract class CrudController<T, ID> {
         return ResponseEntity.status(HttpStatus.CREATED).body(releer(repo.saveAndFlush(entidad)));
     }
 
+    /** Un registro por su clave, o 404 si no existe. */
+    protected T obtener(ID id) {
+        return repo.findById(id).orElseThrow(() -> noEncontrado());
+    }
+
     protected T actualizar(ID id, T cambios) {
-        T actual = repo.findById(id).orElseThrow(() -> noEncontrado());
+        T actual = obtener(id);
         BeanUtils.copyProperties(cambios, actual, camposIgnorados(cambios).toArray(String[]::new));
         return releer(repo.saveAndFlush(actual));
     }

@@ -72,9 +72,10 @@ Para cada recurso:
 | Método | Ruta | Uso | Respuesta |
 |---|---|---|---|
 | GET | `/api/{recurso}` | Listar todos | `200` + arreglo JSON |
-| POST | `/api/{recurso}` | Crear (sin el ID si es SERIAL) | `201` o `200` + el registro creado |
+| GET | `/api/{recurso}/{id}` | Consultar uno por su clave | `200` + el registro, `404` si no existe |
+| POST | `/api/{recurso}` | Crear (sin el ID si es SERIAL) | `201` + el registro creado |
 | PUT | `/api/{recurso}/{id}` | Actualizar (sin la PK en el body) | `200` + el registro |
-| DELETE | `/api/{recurso}/{id}` | Eliminar | `204` o `200` |
+| DELETE | `/api/{recurso}/{id}` | Eliminar | `204` |
 
 | Tabla | `{recurso}` | Clave en la URL |
 |---|---|---|

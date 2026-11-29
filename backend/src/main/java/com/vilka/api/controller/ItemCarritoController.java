@@ -16,6 +16,11 @@ public class ItemCarritoController extends CrudController<ItemCarrito, ItemCarri
     @Override
     protected ItemCarritoId idDe(ItemCarrito e) { return new ItemCarritoId(e.getIdCarrito(), e.getIdItemCarrito()); }
 
+    @GetMapping("/{idCarrito}/{idItemCarrito}")
+    public ItemCarrito obtenerPorId(@PathVariable Integer idCarrito, @PathVariable Integer idItemCarrito) {
+        return obtener(new ItemCarritoId(idCarrito, idItemCarrito));
+    }
+
     @PutMapping("/{idCarrito}/{idItemCarrito}")
     public ItemCarrito actualizar(@PathVariable Integer idCarrito, @PathVariable Integer idItemCarrito, @RequestBody ItemCarrito cambios) {
         return actualizar(new ItemCarritoId(idCarrito, idItemCarrito), cambios);
