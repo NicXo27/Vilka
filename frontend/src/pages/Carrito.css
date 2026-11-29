@@ -1,0 +1,36 @@
+/* ---------- carrito y pago */
+.car-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1rem; align-items: start; }
+.car-lista { list-style: none; margin: 0; padding: 0; }
+.car-item { display: flex; align-items: center; gap: 0.9rem; padding: 0.9rem 1rem; border-bottom: 1px solid var(--border); }
+.car-item:last-child { border-bottom: 0; }
+.car-foto { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.car-foto-vacia { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.car-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.car-nombre { color: inherit; font-weight: 600; text-decoration: none; }
+.car-nombre:hover { color: var(--accent); text-decoration: underline; }
+.car-oferta { color: var(--accent); font-weight: 600; }
+.car-cantidad { display: flex; align-items: center; gap: 0.5rem; font-variant-numeric: tabular-nums; }
+.car-cantidad span { min-width: 1.4rem; text-align: center; }
+.car-subtotal { min-width: 95px; text-align: right; font-variant-numeric: tabular-nums; }
+
+.car-pago { display: flex; flex-direction: column; gap: 0.9rem; }
+.car-pago h2, .car-pago p { margin: 0; }
+.car-pago fieldset { border: 0; padding: 0; margin: 0; }
+.car-label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; padding: 0; }
+.car-radio { display: flex; gap: 0.5rem; align-items: center; padding: 0.2rem 0; cursor: pointer; }
+.car-pago select { width: 100%; font: inherit; font-size: 0.9rem; color: var(--text); padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.car-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--border); padding-top: 0.8rem; }
+.car-total strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+.car-confirmacion { max-width: 720px; }
+.car-confirmacion h1:focus { outline: none; }
+.car-enlace { display: inline-block; text-decoration: none; }
+
+@media (max-width: 1080px) {
+  .car-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .car-item { flex-wrap: wrap; }
+  .car-info { flex-basis: calc(100% - 80px); }
+  .car-subtotal { margin-left: auto; min-width: 0; }
+}

@@ -12,11 +12,11 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 
 ## 📊 Planeación y Estado del Proyecto
 
-**Avance general:** `9 completadas` · `1 en curso` · `13 pendientes`
+**Avance general:** `10 completadas` · `1 en curso` · `12 pendientes`
 
 | Módulo | Completadas | En curso | Pendientes |
 | :--- | :---: | :---: | :---: |
-| **Tienda (cliente)** | 3 | 1 | 6 |
+| **Tienda (cliente)** | 4 | 1 | 5 |
 | **Panel del vendedor** | 0 | 0 | 4 |
 | **Panel de gerencia** | 3 | 0 | 2 |
 | **Acceso y roles** | 3 | 0 | 1 |
@@ -29,7 +29,7 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 | ✅ | **Agregar al carrito** | Operativo desde tienda y detalle |
 | ✅ | **Detalle de producto** | Incluye reseñas y reputación del vendedor *(Juli, PR #2)* |
 | 🟡 | **Lista de deseos** | Se agrega desde el detalle; falta crear su página propia |
-| ⬜ | **Página del carrito y pago** | Compra autónoma o con asesor, pago con tarjeta |
+| ✅ | **Página del carrito y pago** | Compra autónoma o con asesor, pago con tarjeta |
 | ⬜ | **Mis pedidos** | Historial y estado de compras del cliente |
 | ⬜ | **Pedir reembolso** | Solicitud sobre pedidos elegibles |
 | ⬜ | **Calificar al vendedor** | Puntuación tras compra asesorada |

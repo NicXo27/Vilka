@@ -261,9 +261,9 @@ export default function Productos({ usuario }) {
             </p>
           </div>
           {esCliente && (
-            <span className="prod-carrito" aria-live="polite">
+            <Link to="/carrito" className="prod-carrito" aria-live="polite">
               🛒 <strong>{carrito?.unidades ?? 0}</strong> {Number(carrito?.unidades) === 1 ? 'unidad' : 'unidades'} en el carrito
-            </span>
+            </Link>
           )}
         </div>
       )}

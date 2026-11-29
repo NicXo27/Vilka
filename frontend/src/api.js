@@ -117,6 +117,10 @@ async function mockAgregarAlCarrito(idCliente, idPrenda, cantidad) {
   return mockResumen(carrito.idCarrito);
 }
 
+const soloBd = (fn) => (USE_MOCK
+  ? Promise.reject(new Error('El carrito y el pago necesitan la base de datos real (VITE_USE_MOCK=false).'))
+  : fn());
+
 export const api = {
   list: (tKey) =>
     USE_MOCK ? run(() => mock.list(tKey)) : http('GET', TABLES[tKey].endpoint),
@@ -162,6 +166,21 @@ export const api = {
 
   carrito: (idCliente) =>
     USE_MOCK ? mockCarrito(idCliente) : http('GET', `tienda/carrito/${idCliente}`),
+
+  // El carrito y el pago dependen de realizar_pedido y de los triggers:
+  // solo funcionan con la base de datos real.
+  carritoDetalle: (idCliente) =>
+    soloBd(() => http('GET', `tienda/carrito/${idCliente}/detalle`)),
+
+  cambiarCantidad: (idCliente, idItem, cantidad) =>
+    soloBd(() => http('PUT', `tienda/carrito/${idCliente}/items/${idItem}`, { cantidad })),
+
+  quitarDelCarrito: (idCliente, idItem) =>
+    soloBd(() => http('DELETE', `tienda/carrito/${idCliente}/items/${idItem}`)),
+
+  vendedoresPublicos: () => soloBd(() => http('GET', 'tienda/vendedores')),
+
+  realizarPedido: (pedido) => soloBd(() => http('POST', 'tienda/pedidos', pedido)),
 
   login: (credenciales) =>
     USE_MOCK
