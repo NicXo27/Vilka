@@ -13,6 +13,7 @@ import Productos from './pages/Productos.jsx';
 import Carrito from './pages/Carrito.jsx';
 import MisPedidos from './pages/MisPedidos.jsx';
 import Consultas from './pages/Consultas.jsx';
+import PanelVendedor from './pages/PanelVendedor.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 
 export default function App() {
@@ -98,6 +99,13 @@ export default function App() {
               </>
             )}
           </div>
+
+          {rolVerificado === 'VENDEDOR' && (
+            <div className="nav-group">
+              <p className="nav-title">Vendedor</p>
+              <NavLink to="/vendedor" className="nav-link">Mi panel</NavLink>
+            </div>
+          )}
 
           {/* Solo visible si el rol verificado en BD es ADMINISTRADOR */}
           {esAdmin && (
@@ -202,6 +210,20 @@ export default function App() {
                   onInvalidarSesion={cerrarSesion}
                 >
                   <MisPedidos usuario={usuario} />
+                </RutaProtegida>
+              }
+            />
+
+            {/* Rutas exclusivas de VENDEDOR */}
+            <Route
+              path="/vendedor"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['VENDEDOR']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <PanelVendedor usuario={usuario} />
                 </RutaProtegida>
               }
             />

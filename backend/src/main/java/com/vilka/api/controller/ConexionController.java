@@ -20,13 +20,16 @@ public class ConexionController {
     private final JdbcTemplate admin;
     private final JdbcTemplate app;
     private final JdbcTemplate reportes;
+    private final JdbcTemplate vendedor;
 
     public ConexionController(JdbcTemplate admin,
                               @Qualifier("appJdbc") JdbcTemplate app,
-                              @Qualifier("reportesJdbc") JdbcTemplate reportes) {
+                              @Qualifier("reportesJdbc") JdbcTemplate reportes,
+                              @Qualifier("vendedorJdbc") JdbcTemplate vendedor) {
         this.admin = admin;
         this.app = app;
         this.reportes = reportes;
+        this.vendedor = vendedor;
     }
 
     @GetMapping
@@ -35,6 +38,7 @@ public class ConexionController {
         r.put("administracion", rol(admin));
         r.put("tienda", rol(app));
         r.put("reportes", rol(reportes));
+        r.put("vendedor", rol(vendedor));
         return r;
     }
 

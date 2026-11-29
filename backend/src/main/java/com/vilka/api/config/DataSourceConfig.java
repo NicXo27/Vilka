@@ -19,6 +19,7 @@ import javax.sql.DataSource;
  *   admin    -> vilka_admin    (principal: JPA, el CRUD de las 19 tablas)
  *   app      -> vilka_app      (tienda: catálogo, vendedores, realizar_pedido)
  *   reportes -> vilka_reportes (reportes: solo vistas, nunca tablas base)
+ *   vendedor -> vilka_vendedor (panel del vendedor: sus ventas y ofertas, con RLS)
  */
 @Configuration
 public class DataSourceConfig {
@@ -77,6 +78,24 @@ public class DataSourceConfig {
 
     @Bean
     public JdbcTemplate reportesJdbc(@Qualifier("reportesDataSource") DataSource ds) {
+        return new JdbcTemplate(ds);
+    }
+
+    // ---- vendedor (panel del vendedor) ----------------------------------
+
+    @Bean
+    @ConfigurationProperties("vilka.datasource.vendedor")
+    public DataSourceProperties vendedorProperties() {
+        return new DataSourceProperties();
+    }
+
+    @Bean
+    public DataSource vendedorDataSource(@Qualifier("vendedorProperties") DataSourceProperties props) {
+        return crear(props, "vendedor", 3);
+    }
+
+    @Bean
+    public JdbcTemplate vendedorJdbc(@Qualifier("vendedorDataSource") DataSource ds) {
         return new JdbcTemplate(ds);
     }
 

@@ -1,0 +1,17 @@
+/* ---------- panel del vendedor */
+.pv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.8rem; margin: 0 0 1.2rem; }
+.pv-kpis div { padding: 0.8rem 1rem; }
+.pv-kpis dt { font-size: 0.78rem; color: var(--muted); }
+.pv-kpis dd { margin: 0.2rem 0 0; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pv-ok { background: var(--ok-bg); color: var(--ok); }
+.pv-nueva { margin-bottom: 1rem; }
+.pv-oferta { display: flex; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+.pv-oferta p { margin: 0.2rem 0 0; }
+.pv-comentario { margin: 0.5rem 0 0; }
+.pv-campos, .pv-prendas { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+.pv-campos { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+.pv-campos label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.83rem; color: var(--muted); }
+.pv-campos input { font: inherit; color: var(--text); padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.pv-prendas legend { font-size: 0.83rem; color: var(--muted); padding: 0; margin-bottom: 0.4rem; }
+.pv-prendas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.4rem; }
+.pv-prendas label { font-size: 0.88rem; cursor: pointer; }
