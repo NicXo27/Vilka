@@ -78,7 +78,8 @@ function Confirmacion({ pedido, asesor }) {
       <p className="muted small">
         La base de datos calculó el total (RN-09), descontó el stock (RN-05) y vació tu carrito (RN-16) en una sola transacción.
       </p>
-      <Link to="/" className="btn btn-primary car-enlace">Seguir comprando</Link>
+      <Link to="/" className="btn btn-primary car-enlace">Seguir comprando</Link>{' '}
+      <Link to="/pedidos" className="btn car-enlace">Ver mis pedidos</Link>
     </section>
   );
 }

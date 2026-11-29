@@ -45,5 +45,6 @@ DROP FUNCTION IF EXISTS realizar_pedido(INT, VARCHAR, INT),
                         fn_vendedor_calculados(),
                         fn_pedido_vendedor(),
                         fn_refrescar_vendedor(),
+                        fn_validar_calificacion(),
                         fn_registrar_auditoria(),
                         fn_proteger_auditoria();

@@ -11,6 +11,7 @@ import ProductoDetalle from './pages/ProductoDetalle.jsx';
 import Login from './pages/Login.jsx';
 import Productos from './pages/Productos.jsx';
 import Carrito from './pages/Carrito.jsx';
+import MisPedidos from './pages/MisPedidos.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 
 export default function App() {
@@ -90,7 +91,10 @@ export default function App() {
             <NavLink to="/" end className="nav-link">Catálogo</NavLink>
             <NavLink to="/producto/1" className="nav-link">Producto y reseñas</NavLink>
             {rolVerificado === 'CLIENTE' && (
-              <NavLink to="/carrito" className="nav-link">Carrito y pago</NavLink>
+              <>
+                <NavLink to="/carrito" className="nav-link">Carrito y pago</NavLink>
+                <NavLink to="/pedidos" className="nav-link">Mis pedidos</NavLink>
+              </>
             )}
           </div>
 
@@ -183,6 +187,19 @@ export default function App() {
                   onInvalidarSesion={cerrarSesion}
                 >
                   <Carrito usuario={usuario} />
+                </RutaProtegida>
+              }
+            />
+
+            <Route
+              path="/pedidos"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['CLIENTE']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <MisPedidos usuario={usuario} />
                 </RutaProtegida>
               }
             />
