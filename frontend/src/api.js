@@ -194,6 +194,18 @@ export const api = {
 
   consulta: (numero) => soloBd(() => http('GET', `consultas/${numero}`)),
 
+  // recurso: resumen | ventas | calificaciones | ofertas | prendas
+  panelVendedor: (idVendedor, recurso) => soloBd(() => http('GET', `panel-vendedor/${idVendedor}/${recurso}`)),
+
+  crearOferta: (idVendedor, datos) =>
+    soloBd(() => http('POST', `panel-vendedor/${idVendedor}/ofertas`, datos)),
+
+  cambiarOferta: (idVendedor, idOferta, datos) =>
+    soloBd(() => http('PUT', `panel-vendedor/${idVendedor}/ofertas/${idOferta}`, datos)),
+
+  eliminarOferta: (idVendedor, idOferta) =>
+    soloBd(() => http('DELETE', `panel-vendedor/${idVendedor}/ofertas/${idOferta}`)),
+
   login: (credenciales) =>
     USE_MOCK
       ? run(() => {

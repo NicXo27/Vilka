@@ -5,7 +5,10 @@
 -- los crea solo si no existen.
 -- =====================================================================
 
-DROP VIEW IF EXISTS v_p01_asesoradas_vs_autonomas,
+DROP VIEW IF EXISTS v_mi_resumen,
+                    v_mis_ventas,
+                    v_mis_calificaciones,
+                    v_p01_asesoradas_vs_autonomas,
                     v_p02_talla_m_disponible,
                     v_p03_mas_vendidas,
                     v_p04_vendedor_mas_solicitado,
@@ -62,5 +65,8 @@ DROP FUNCTION IF EXISTS realizar_pedido(INT, VARCHAR, INT),
                         fn_pedido_vendedor(),
                         fn_refrescar_vendedor(),
                         fn_validar_calificacion(),
+                        fn_vendedor_actual_activo(),
+                        fn_vendedor_actual(),
+                        fn_oferta_usada(INT),
                         fn_registrar_auditoria(),
                         fn_proteger_auditoria();

@@ -101,7 +101,7 @@ Datos de prueba rehechos (2026-11-24, `sql/04_seed.sql`):
 |---|---|---|---|
 | ✅ P-01 | A | El backend se conecta como `postgres` (superusuario): los roles nunca se usan en la demo. | Que la tienda use `vilka_app`, los reportes `vilka_reportes` y el panel de inventario `vilka_inventario` (varios *datasources* o perfiles). |
 | ✅ P-02 | A | `vilka_app` no tiene SELECT en `Vendedor`, pero RF-05 pide mostrar la reputación del vendedor al cliente. | Vista `v_vendedor_publico` (nombre + reputación, sin comisiones) con GRANT a `vilka_app`. |
-| 🟡 P-03 | B | No hay rol para el panel del vendedor (objetivo 5 de la Entrega 1) ni para el administrador (CRUD completo). | Crear `vilka_vendedor` (sus ofertas y sus ventas asesoradas) y `vilka_admin` (gestión), o documentar que el admin usa el dueño de la BD. |
+| ✅ P-03 | B | No hay rol para el panel del vendedor (objetivo 5 de la Entrega 1) ni para el administrador (CRUD completo). | Crear `vilka_vendedor` (sus ofertas y sus ventas asesoradas) y `vilka_admin` (gestión), o documentar que el admin usa el dueño de la BD. |
 | ✅ P-04 | B | `vilka_reportes` solo ve 3 vistas: no alcanza para P1–P15. | Crear vistas o funciones para las preguntas y darle GRANT a `rol_lectura`. |
 
 Permisos (2026-11-24):
@@ -130,10 +130,10 @@ Permisos (2026-11-24):
 3. Triggers y funciones: `realizar_pedido` (C-06), validación de reembolso (C-07), monto total (C-08), reputación (C-09), auditoría (C-12).
 4. Rehacer los datos de prueba (D-01 a D-09) pensando en que P1–P15 den resultados interesantes.
 5. ✅ Vistas para P1–P15 en `07_consultas.sql` (P-04, C-19). ✅ La vista pública de vendedor (P-02) ya está.
-6. Ajustar el DCL: ✅ P-02 y `vilka_admin`; falta `vilka_vendedor` (P-03).
+6. Ajustar el DCL: ✅ P-02, `vilka_admin` y `vilka_vendedor` con RLS en `08_panel_vendedor.sql` (P-03).
 
 ### Fase 2 — Backend Spring Boot
-- ✅ Una conexión por rol (P-01): `vilka_admin` (CRUD), `vilka_app` (`/api/tienda`) y `vilka_reportes` (`/api/reportes`). Falta usar `vilka_inventario` en el panel de catálogo y un rol para el panel del vendedor.
+- ✅ Una conexión por rol (P-01): `vilka_admin` (CRUD), `vilka_app` (`/api/tienda`) y `vilka_reportes` (`/api/reportes`). ✅ `vilka_vendedor` (`/api/panel-vendedor`). Falta usar `vilka_inventario` en el panel de catálogo.
 - Endpoint transaccional "realizar pedido", que llame a la función de la BD (C-06).
 - ✅ Endpoints `/api/consultas` y `/api/consultas/{1..15}` que devuelvan el resultado **y** el texto SQL.
 - Endpoints de demostración: violar un CHECK, una FK y un permiso, y mostrar el error real de PostgreSQL.
