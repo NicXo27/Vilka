@@ -29,6 +29,8 @@ public class ApiExceptionHandler {
             Map.entry("chk_fecha_registro", "La fecha de registro debe ser posterior al 2026-10-01"),
             Map.entry("chk_reputacion_promedio", "La reputación no puede ser negativa"),
             Map.entry("chk_comisiones_acumuladas", "Las comisiones no pueden ser negativas"),
+            Map.entry("chk_vendedor_porcentaje_comision", "El porcentaje de comisión debe estar entre 0 y 100"),
+            Map.entry("chk_pedido_porcentaje_comision", "El porcentaje de comisión debe estar entre 0 y 100"),
             Map.entry("chk_precio", "RN-03: el precio debe ser mayor que 0"),
             Map.entry("chk_stock", "El stock no puede ser negativo"),
             Map.entry("chk_porcentaje_descuento", "RN-14: el porcentaje de descuento debe estar entre 1 y 100"),

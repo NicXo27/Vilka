@@ -10,7 +10,7 @@ public class PedidoController extends SimpleCrudController<Pedido> {
 
     public PedidoController(PedidoRepository repo) {
         // montoTotal lo calcula la BD (RN-09): nunca se copia desde el body
-        super(repo, "el pedido", true, "idPedido", "fechaPedido", "montoTotal");
+        super(repo, "el pedido", true, "idPedido", "fechaPedido", "montoTotal", "porcentajeComision");
     }
 
     @Override

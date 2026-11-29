@@ -11,6 +11,8 @@
 --   * El Stock es el inventario actual, ya descontadas las ventas.
 --   * Las calificaciones son de pedidos con vendedor asesor, y la
 --            reputación de cada vendedor es el promedio de las suyas.
+--   * Comisiones_Acumuladas = suma de v_comision_pedido (5 % de lo pagado
+--            y no reembolsado).
 --
 -- Casos "sin relación" a propósito, para las consultas de ausencia:
 --   * Pedidos 6, 7, 8 y 9 sin vendedor (compras autónomas: P1, P15).
@@ -18,6 +20,7 @@
 --   * Prendas 6 y 14 en listas de deseos, nunca vendidas (P9).
 --   * Prenda 16 sin ventas ni deseos (baja rotación: P11).
 --   * Cliente 18 sin compras; vendedor 9 sin calificaciones.
+--   * Vendedor 7 inactivo (P5 solo cuenta los activos).
 --   * Pago 3 Pendiente y pago 4 Rechazado (no admiten reembolso).
 --
 -- Fechas: la plataforma abre el 2026-10-01 (chk_fecha_registro), así que
@@ -56,12 +59,12 @@ INSERT INTO Administrador (ID_Administrador, Nivel_Permisos) VALUES
 (5, 'Moderador');
 
 -- 3. Vendedor (reputación = promedio de sus calificaciones; el 9 aún no tiene)
-INSERT INTO Vendedor (ID_Vendedor, Reputacion_Promedio, Comisiones_Acumuladas) VALUES
-(6,  4.00, 150000.00),
-(7,  4.00,  85000.00),
-(8,  4.50, 210000.00),
-(9,  0.00,  45000.00),
-(10, 4.50, 310000.00);
+INSERT INTO Vendedor (ID_Vendedor, Reputacion_Promedio, Comisiones_Acumuladas, Porcentaje_Comision, Activo) VALUES
+(6,  4.00, 10000.00, 5.00, TRUE),
+(7,  4.00,     0.00, 5.00, FALSE),
+(8,  4.50, 23500.00, 5.00, TRUE),
+(9,  0.00,     0.00, 5.00, TRUE),
+(10, 4.50,  7312.50, 5.00, TRUE);
 
 -- 4. Cliente (el 18 todavía no ha comprado)
 INSERT INTO Cliente (ID_Cliente, Direccion_Envio) VALUES
@@ -187,20 +190,20 @@ INSERT INTO Resenia (ID_Cliente, ID_Prenda, Texto_Resenia, Puntuacion) VALUES
 SELECT setval('resenia_id_resenia_seq', (SELECT MAX(ID_Resenia) FROM Resenia));
 
 -- 15. Pedido (ID_Vendedor NULL = compra autónoma; Monto_Total = suma de sus líneas)
-INSERT INTO Pedido (ID_Pedido, ID_Cliente, ID_Vendedor, Fecha_Pedido, Monto_Total) VALUES
-(1,  11, 6,    '2026-10-12 10:15:00',  38250.00),
-(2,  12, 7,    '2026-10-20 16:40:00', 108000.00),
-(3,  13, 8,    '2026-10-25 11:05:00', 200000.00),
-(4,  14, 9,    '2026-10-18 09:30:00', 171000.00),
-(5,  15, 10,   '2026-11-02 14:20:00',  26250.00),
-(6,  11, NULL, '2026-10-28 19:45:00', 160000.00),
-(7,  12, NULL, '2026-11-05 12:10:00', 137500.00),
-(8,  13, NULL, '2026-11-10 20:30:00',  95000.00),
-(9,  16, NULL, '2026-11-15 08:50:00', 161500.00),
-(10, 14, 8,    '2026-11-12 17:00:00', 358000.00),
-(11, 15, 6,    '2026-11-18 15:35:00', 200000.00),
-(12, 17, 8,    '2026-11-21 10:00:00', 240000.00),
-(13, 11, 10,   '2026-11-23 18:25:00', 120000.00);
+INSERT INTO Pedido (ID_Pedido, ID_Cliente, ID_Vendedor, Fecha_Pedido, Monto_Total, Porcentaje_Comision) VALUES
+(1,  11, 6,    '2026-10-12 10:15:00',  38250.00, 5.00),
+(2,  12, 7,    '2026-10-20 16:40:00', 108000.00, 5.00),
+(3,  13, 8,    '2026-10-25 11:05:00', 200000.00, 5.00),
+(4,  14, 9,    '2026-10-18 09:30:00', 171000.00, 5.00),
+(5,  15, 10,   '2026-11-02 14:20:00',  26250.00, 5.00),
+(6,  11, NULL, '2026-10-28 19:45:00', 160000.00, 0.00),
+(7,  12, NULL, '2026-11-05 12:10:00', 137500.00, 0.00),
+(8,  13, NULL, '2026-11-10 20:30:00',  95000.00, 0.00),
+(9,  16, NULL, '2026-11-15 08:50:00', 161500.00, 0.00),
+(10, 14, 8,    '2026-11-12 17:00:00', 358000.00, 5.00),
+(11, 15, 6,    '2026-11-18 15:35:00', 200000.00, 5.00),
+(12, 17, 8,    '2026-11-21 10:00:00', 240000.00, 5.00),
+(13, 11, 10,   '2026-11-23 18:25:00', 120000.00, 5.00);
 
 SELECT setval('pedido_id_pedido_seq', (SELECT MAX(ID_Pedido) FROM Pedido));
 

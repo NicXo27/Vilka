@@ -20,11 +20,11 @@ export const SEED = {
     { idAdministrador: 5, nivelPermisos: 'Moderador' },
   ],
   vendedores: [
-    { idVendedor: 6, reputacionPromedio: 4.8, comisionesAcumuladas: 150000 },
-    { idVendedor: 7, reputacionPromedio: 4.5, comisionesAcumuladas: 85000 },
-    { idVendedor: 8, reputacionPromedio: 4.9, comisionesAcumuladas: 210000 },
-    { idVendedor: 9, reputacionPromedio: 4.2, comisionesAcumuladas: 45000 },
-    { idVendedor: 10, reputacionPromedio: 5.0, comisionesAcumuladas: 310000 },
+    { idVendedor: 6, reputacionPromedio: 4.8, comisionesAcumuladas: 150000, porcentajeComision: 5, activo: true },
+    { idVendedor: 7, reputacionPromedio: 4.5, comisionesAcumuladas: 85000, porcentajeComision: 5, activo: true },
+    { idVendedor: 8, reputacionPromedio: 4.9, comisionesAcumuladas: 210000, porcentajeComision: 5, activo: true },
+    { idVendedor: 9, reputacionPromedio: 4.2, comisionesAcumuladas: 45000, porcentajeComision: 5, activo: true },
+    { idVendedor: 10, reputacionPromedio: 5.0, comisionesAcumuladas: 310000, porcentajeComision: 5, activo: true },
   ],
   clientes: [
     { idCliente: 11, direccionEnvio: 'Calle 100 # 15-20, Bogotá' },

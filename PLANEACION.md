@@ -36,17 +36,17 @@ Prioridad: **A** = rompe una regla entregada o se nota en la demo · **B** = el 
 | ✅ C-06 | A | RN-05 (no vender más que el stock) y RN-16 (vaciar el carrito al pagar) no están implementadas en la BD. | Trigger o función `realizar_pedido` que valide stock, descuente stock y vacíe el carrito en una transacción. Es la mejor demo de integridad. |
 | ✅ C-07 | A | RN-12 (reembolso ≤ monto del pedido) y RN-11 (solo de pedidos con pago aprobado) no están implementadas. | Trigger `BEFORE INSERT` en `Reembolso`. |
 | ✅ C-08 | A | RN-09 (Monto_Total = suma de subtotales) no se controla. | Trigger que recalcule `Pedido.Monto_Total` al insertar o cambiar `Detalle_Pedido`, o una vista que lo calcule. |
-| C-09 | B | `Vendedor.Reputacion_Promedio` se guarda a mano y no coincide con `Calificacion_Vendedor` (ej.: vendedor 9 tiene 4.20, pero su única calificación es 3). | Trigger que la recalcule al insertar una calificación, o calcularla en una vista (P5). |
-| C-10 | B | P6 (comisiones del trimestre) no se puede responder: no hay porcentaje de comisión ni comisión por venta, solo un acumulado manual. | Agregar `Pedido.Comision` (o `Vendedor.Porcentaje_Comision`) y calcular P6 desde los pedidos. |
-| C-11 | B | P5 habla de "vendedores activos", pero no hay columna de estado. | Agregar `Vendedor.Activo BOOLEAN DEFAULT TRUE` o redefinir P5. |
+| ✅ C-09 | B | `Vendedor.Reputacion_Promedio` se guarda a mano y no coincide con `Calificacion_Vendedor` (ej.: vendedor 9 tiene 4.20, pero su única calificación es 3). | Trigger que la recalcule al insertar una calificación, o calcularla en una vista (P5). |
+| ✅ C-10 | B | P6 (comisiones del trimestre) no se puede responder: no hay porcentaje de comisión ni comisión por venta, solo un acumulado manual. | Agregar `Pedido.Comision` (o `Vendedor.Porcentaje_Comision`) y calcular P6 desde los pedidos. |
+| ✅ C-11 | B | P5 habla de "vendedores activos", pero no hay columna de estado. | Agregar `Vendedor.Activo BOOLEAN DEFAULT TRUE` o redefinir P5. |
 | ✅ C-12 | B | RNF-05 (auditoría de cambios en productos y usuarios) no existe. | Tabla `Auditoria` + vista `v_auditoria` + triggers `SECURITY DEFINER` en `Usuario`, `Prenda`, `Oferta` y `Reembolso` + inmutabilidad DCL. |
-| C-13 | B | Checklist sem. 3: "nombres explícitos en todos los CONSTRAINT". Las PK y UNIQUE tienen nombres automáticos (`usuario_correo_key`, `pago_id_pedido_key`, `*_pkey`…). | Nombrarlas: `pk_*`, `uq_usuario_correo`, `uq_pago_pedido`, etc. |
+| ✅ C-13 | B | Checklist sem. 3: "nombres explícitos en todos los CONSTRAINT". Las PK y UNIQUE tienen nombres automáticos (`usuario_correo_key`, `pago_id_pedido_key`, `*_pkey`…). | Nombrarlas: `pk_*`, `uq_usuario_correo`, `uq_pago_pedido`, etc. |
 | ✅ C-14 | B | Checklist sem. 3: "script ejecutable desde cero con DROP IF EXISTS". No tiene DROP, y `CREATE ROLE` falla si los roles ya existen, porque son globales del servidor y no de la BD. | Separar en `01_ddl.sql`, `02_datos.sql`, `03_vistas.sql`, `04_dcl.sql` (el lab de la sem. 13 pide `dcl.sql` aparte), con `DROP ... IF EXISTS`. Agregar un `reset_db.ps1`. |
 | ✅ C-15 | B | Las FK se crean dos veces: en línea en el `CREATE TABLE` y luego con DROP + ADD. Es confuso. | Declararlas una sola vez, con nombre, dentro del `CREATE TABLE`. |
 | C-16 | C | El CHECK de contraseña se llama `chk_constraseña` (con errata y "ñ" en el nombre). Además valida mayúscula y número sobre el valor guardado, que según RNF-01 debería ser un hash. | Renombrar a `chk_contrasenia`. Validar la contraseña en texto plano en el backend y guardar un hash BCrypt. El CHECK solo debería validar el formato del hash (o eliminarse). |
 | C-17 | C | RN-02: nada impide que un mismo usuario sea cliente y vendedor a la vez, y la regla menciona una entidad "Rol" que no existe. | Aceptar los subtipos solapados y ajustar el texto de RN-02, o agregar `Usuario.Tipo` con un CHECK. |
 | C-18 | C | `Calificacion_Vendedor` se liga al `Pedido`; si el pedido es autónomo (sin vendedor) la calificación queda sin vendedor. | Trigger o CHECK que exija `Pedido.ID_Vendedor IS NOT NULL`. |
-| C-19 | C | `v_reporte_ventas_categoria` calcula `AVG(pr.Precio)` después del JOIN con `Detalle_Pedido`: con más ventas por prenda, el promedio se infla (el lab de la sem. 13 lo advierte). | Calcular el promedio con una subconsulta sobre `Prenda`. |
+| ✅ C-19 | C | `v_reporte_ventas_categoria` calcula `AVG(pr.Precio)` después del JOIN con `Detalle_Pedido`: con más ventas por prenda, el promedio se infla (el lab de la sem. 13 lo advierte). | Calcular el promedio con una subconsulta sobre `Prenda`. |
 
 Hecho el 2026-11-22 (marcado con ✅): CHECK de RN-03/10/14/15, FK RESTRICT y triggers para RN-05, RN-09, RN-11, RN-12 y RN-16, más la función `realizar_pedido(cliente, metodo_pago, vendedor)`, que ejecuta `vilka_app`. Cada regla se probó en psql y por la API. Ver `sql/02_constraints.sql` y `sql/05_triggers.sql`.
 
@@ -62,7 +62,16 @@ Unificación en `sql/` (2026-11-24):
 - Su seed trae cambios propios: ofertas 1 y 3 vigentes hasta diciembre, la prenda 6 en una lista de deseos sin ventas (para P9) y el texto de una notificación. Por eso `realizar_pedido` ahora aplica la oferta 1 a la prenda 1.
 - Se comparó un `pg_dump` de la BD cargada con el script viejo contra uno de la BD cargada con `sql/`: la estructura es idéntica (tablas, restricciones, triggers, funciones y permisos).
 - `cargar_bd.ps1` se puede ejecutar varias veces: los roles se crean solo si no existen.
-- Siguen pendientes C-13 (nombres de PK y UNIQUE) y C-16 (`chk_constraseña`), que ahora están en `01_schema` y `02_constraints`.
+- Sigue pendiente C-16 (`chk_constraseña`), que ahora está en `02_constraints`.
+
+Comisiones, reputación y nombres (2026-11-28: C-09, C-10, C-11, C-13, C-19):
+- `Vendedor.Reputacion_Promedio` y `Comisiones_Acumuladas` las calcula siempre la BD (`trg_vendedor_calculados`); lo que se escriba a mano se reemplaza.
+- Cada pedido guarda en `Porcentaje_Comision` el porcentaje que tenía el vendedor al vender: cambiarlo después no altera las ventas pasadas. Por defecto es 5 % (**supuesto, por confirmar con el equipo**).
+- `v_comision_pedido` es la única definición del cálculo: solo cuentan pagos aprobados y lo reembolsado no genera comisión (**supuesto, por confirmar**). P6 se responde agrupándola por trimestre.
+- `Vendedor.Activo`: un vendedor inactivo no puede asesorar ventas nuevas ni aparece en la tienda. En el seed, el vendedor 7 está inactivo.
+- Las 20 PK y 4 UNIQUE tienen nombre explícito (`pk_*`, `uq_*`).
+- Diccionario de datos: faltan las columnas nuevas (`Vendedor.Porcentaje_Comision`, `Vendedor.Activo`, `Pedido.Porcentaje_Comision`).
+- ⚠️ Después de cargar esta versión, el `00_drop.sql` anterior ya no puede borrar la BD (no conoce `v_comision_pedido`): al volver a una rama vieja hay que ejecutar antes `DROP VIEW v_comision_pedido;`.
 
 ### Datos de prueba (INSERT)
 

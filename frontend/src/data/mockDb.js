@@ -207,7 +207,7 @@ export const mock = {
             return ds.length ? ds.map((d) => ({ pr, d })) : [{ pr, d: null }];
           });
           const sum = (fn) => joined.reduce((s, j) => s + (j.d ? fn(j.d) : 0), 0);
-          const avg = joined.length ? joined.reduce((s, j) => s + j.pr.precio, 0) / joined.length : 0;
+          const avg = prendas.length ? prendas.reduce((s, x) => s + x.precio, 0) / prendas.length : 0;
           return {
             categoria: c.nombreCategoria,
             totalPrendasCatalogo: prendas.length,

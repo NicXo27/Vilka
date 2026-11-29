@@ -300,6 +300,127 @@ BEGIN
 END;
 $$;
 
+-- ---------------------------------------------------------------------
+-- Datos calculados del vendedor: reputación (promedio de sus
+-- calificaciones) y comisiones acumuladas (suma de v_comision_pedido).
+-- Los calcula siempre la BD: lo que se escriba a mano se reemplaza.
+-- Es VOLATILE a propósito: si dos ventas del mismo vendedor coinciden, la
+-- segunda espera el bloqueo de la fila y calcula viendo ya la primera.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_vendedor_calculados()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    SELECT COALESCE(ROUND(AVG(c.Puntaje), 2), 0) INTO NEW.Reputacion_Promedio
+    FROM Calificacion_Vendedor c
+    JOIN Pedido p ON p.ID_Pedido = c.ID_Pedido
+    WHERE p.ID_Vendedor = NEW.ID_Vendedor;
+
+    SELECT COALESCE(SUM(comision), 0) INTO NEW.Comisiones_Acumuladas
+    FROM v_comision_pedido
+    WHERE ID_Vendedor = NEW.ID_Vendedor;
+
+    RETURN NEW;
+END;
+$$;
+
+-- ---------------------------------------------------------------------
+-- Al asignar un vendedor a un pedido: debe estar activo, y el pedido
+-- guarda su porcentaje de comisión de ese momento. Cambiar después el
+-- porcentaje del vendedor no altera las ventas ya hechas.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_pedido_vendedor()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_activo     Vendedor.Activo%TYPE;
+    v_porcentaje Vendedor.Porcentaje_Comision%TYPE;
+BEGIN
+    IF NEW.ID_Vendedor IS NULL THEN
+        NEW.Porcentaje_Comision := 0;   -- compra autónoma
+        RETURN NEW;
+    END IF;
+
+    IF TG_OP = 'UPDATE' THEN
+        -- Mismo vendedor, o su ID cambió por ON UPDATE CASCADE (el anterior ya no
+        -- existe): se conserva el porcentaje de la venta
+        IF NEW.ID_Vendedor = OLD.ID_Vendedor
+           OR (OLD.ID_Vendedor IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM Vendedor WHERE ID_Vendedor = OLD.ID_Vendedor)) THEN
+            NEW.Porcentaje_Comision := OLD.Porcentaje_Comision;
+            RETURN NEW;
+        END IF;
+    END IF;
+
+    SELECT Activo, Porcentaje_Comision INTO v_activo, v_porcentaje
+    FROM Vendedor WHERE ID_Vendedor = NEW.ID_Vendedor;
+    IF NOT FOUND THEN
+        RETURN NEW;   -- la FK fk_pedido_vendedor rechaza el registro
+    END IF;
+    IF NOT v_activo THEN
+        RAISE EXCEPTION 'El vendedor % no está activo y no puede asesorar ventas', NEW.ID_Vendedor;
+    END IF;
+    NEW.Porcentaje_Comision := v_porcentaje;
+    RETURN NEW;
+END;
+$$;
+
+-- Vuelve a calcular el vendedor afectado cuando cambia un pedido, su pago,
+-- su reembolso o su calificación.
+CREATE OR REPLACE FUNCTION fn_refrescar_vendedor()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_vendedores INT[];
+BEGIN
+    IF TG_TABLE_NAME = 'pedido' THEN
+        v_vendedores := ARRAY[OLD.ID_Vendedor, NEW.ID_Vendedor];
+    ELSE
+        v_vendedores := ARRAY(SELECT ID_Vendedor FROM Pedido
+                              WHERE ID_Pedido IN (OLD.ID_Pedido, NEW.ID_Pedido));
+    END IF;
+
+    -- trg_vendedor_calculados pone los valores correctos
+    UPDATE Vendedor SET Reputacion_Promedio = Reputacion_Promedio
+    WHERE ID_Vendedor = ANY (v_vendedores);
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER trg_vendedor_calculados
+    BEFORE INSERT OR UPDATE OF Reputacion_Promedio, Comisiones_Acumuladas ON Vendedor
+    FOR EACH ROW EXECUTE FUNCTION fn_vendedor_calculados();
+
+CREATE TRIGGER trg_pedido_vendedor
+    BEFORE INSERT OR UPDATE OF ID_Vendedor, Porcentaje_Comision ON Pedido
+    FOR EACH ROW EXECUTE FUNCTION fn_pedido_vendedor();
+
+CREATE TRIGGER trg_pedido_refrescar_vendedor
+    AFTER DELETE OR UPDATE OF ID_Vendedor, Monto_Total ON Pedido
+    FOR EACH ROW EXECUTE FUNCTION fn_refrescar_vendedor();
+
+CREATE TRIGGER trg_pago_refrescar_vendedor
+    AFTER INSERT OR UPDATE OR DELETE ON Pago
+    FOR EACH ROW EXECUTE FUNCTION fn_refrescar_vendedor();
+
+CREATE TRIGGER trg_reembolso_refrescar_vendedor
+    AFTER INSERT OR UPDATE OR DELETE ON Reembolso
+    FOR EACH ROW EXECUTE FUNCTION fn_refrescar_vendedor();
+
+CREATE TRIGGER trg_calificacion_refrescar_vendedor
+    AFTER INSERT OR UPDATE OR DELETE ON Calificacion_Vendedor
+    FOR EACH ROW EXECUTE FUNCTION fn_refrescar_vendedor();
+
+
 -- Las funciones son ejecutables por PUBLIC por defecto: se restringen
 REVOKE EXECUTE ON FUNCTION realizar_pedido(INT, VARCHAR, INT) FROM PUBLIC;
 

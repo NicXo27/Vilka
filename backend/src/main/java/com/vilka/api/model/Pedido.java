@@ -26,6 +26,10 @@ public class Pedido {
     @Column(name = "monto_total")
     private BigDecimal montoTotal;
 
+    /** Lo fija la BD al asignar el vendedor (trg_pedido_vendedor). */
+    @Column(name = "porcentaje_comision", insertable = false, updatable = false)
+    private BigDecimal porcentajeComision;
+
     /** Replica los DEFAULT del SQL (JPA enviaría NULL explícito). */
     @PrePersist
     void valoresPorDefecto() {
@@ -46,4 +50,7 @@ public class Pedido {
 
     public BigDecimal getMontoTotal() { return montoTotal; }
     public void setMontoTotal(BigDecimal montoTotal) { this.montoTotal = montoTotal; }
+
+    public BigDecimal getPorcentajeComision() { return porcentajeComision; }
+    public void setPorcentajeComision(BigDecimal porcentajeComision) { this.porcentajeComision = porcentajeComision; }
 }

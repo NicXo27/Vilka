@@ -112,6 +112,7 @@ GRANT SELECT ON v_reporte_ventas_categoria,
             	v_cliente_seguridad,
             	v_prendas_disponibles,
             	v_vendedor_publico,
+            	v_comision_pedido,
             	v_auditoria
 TO rol_lectura;
  
