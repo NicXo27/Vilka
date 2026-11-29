@@ -1,3 +1,6 @@
+-- pgcrypto: hashes BCrypt de las contraseñas (RNF-01). Viene incluida con PostgreSQL.
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 CREATE TABLE Usuario (
     ID_Usuario SERIAL CONSTRAINT pk_usuario PRIMARY KEY,
     Nombre VARCHAR(100) NOT NULL,

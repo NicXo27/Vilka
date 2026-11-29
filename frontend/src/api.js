@@ -206,6 +206,26 @@ export const api = {
   eliminarOferta: (idVendedor, idOferta) =>
     soloBd(() => http('DELETE', `panel-vendedor/${idVendedor}/ofertas/${idOferta}`)),
 
+  fichaTienda: async () => {
+    if (!USE_MOCK) return http('GET', 'tienda/ficha');
+    const claves = ['prendas', 'categorias', 'ofertas', 'ofertasPrendas', 'vendedores', 'resenias', 'usuarios'];
+    const { usuarios, ...d } = Object.fromEntries(await Promise.all(claves.map(async (k) => [k, await mock.list(k)])));
+    const nombre = (id) => usuarios.find((u) => u.idUsuario === id)?.nombre;
+    d.vendedores = d.vendedores.map((v) => ({ ...v, nombre: nombre(v.idVendedor) }));
+    d.resenias = d.resenias.map((r) => ({ ...r, nombreCliente: nombre(r.idCliente) }));
+    return d;
+  },
+
+  publicarResenia: (datos) => soloBd(() => http('POST', 'tienda/resenias', datos)),
+
+  deseos: (idCliente) => soloBd(() => http('GET', `tienda/deseos/${idCliente}`)),
+
+  agregarDeseo: (idCliente, idPrenda) => soloBd(() => http('PUT', `tienda/deseos/${idCliente}/${idPrenda}`)),
+
+  quitarDeseo: (idCliente, idPrenda) => soloBd(() => http('DELETE', `tienda/deseos/${idCliente}/${idPrenda}`)),
+
+  logout: () => (USE_MOCK ? Promise.resolve() : http('POST', 'auth/logout')),
+
   login: (credenciales) =>
     USE_MOCK
       ? run(() => {
@@ -278,6 +298,11 @@ export const api = {
 verificarRolReal: async (usuario) => {
     if (!usuario?.idUsuario) return null;
     const id = Number(usuario.idUsuario);
+    if (!USE_MOCK) {
+      // El servidor responde quién es según la cookie de sesión, no según localStorage
+      const sesion = await http('GET', 'auth/sesion').catch(() => null);
+      return sesion && sesion.idUsuario === id ? sesion.rol : null;
+    }
     try {
       const [admins, vendedores, clientes] = await Promise.all([
         api.list('administradores').catch(() => []),

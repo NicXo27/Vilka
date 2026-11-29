@@ -10,14 +10,19 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class AuthService {
 
+    public static final String SIN_ROL = "SIN_ROL";
+
+    private final Contrasenias contrasenias;
     private final UsuarioRepository usuarioRepository;
     private final JdbcTemplate jdbcTemplate;
 
-    public AuthService(UsuarioRepository usuarioRepository, JdbcTemplate jdbcTemplate) {
+    public AuthService(UsuarioRepository usuarioRepository, JdbcTemplate jdbcTemplate, Contrasenias contrasenias) {
+        this.contrasenias = contrasenias;
         this.usuarioRepository = usuarioRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
@@ -28,16 +33,14 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debes ingresar correo y contraseña");
         }
 
+        // El mismo mensaje en ambos casos: no se revela qué correos tienen cuenta
         Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(req.correo.trim())
+                .filter(u -> contrasenias.coincide(req.contrasenia, u.getContrasenia()))
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "No existe una cuenta registrada con ese correo"));
-
-        if (!usuario.getContrasenia().equals(req.contrasenia)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Contraseña incorrecta");
-        }
+                        HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos"));
 
         String rol = detectarRol(usuario.getIdUsuario());
-        if ("SIN_ROL".equals(rol)) {
+        if (SIN_ROL.equals(rol)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Esta cuenta no tiene un rol asignado en el sistema");
         }
@@ -73,7 +76,7 @@ public class AuthService {
         Usuario nuevo = new Usuario();
         nuevo.setNombre(req.nombre.trim());
         nuevo.setCorreo(req.correo.trim());
-        nuevo.setContrasenia(req.contrasenia);
+        nuevo.setContrasenia(contrasenias.hash(req.contrasenia));
         nuevo.setTelefono(req.telefono != null && !req.telefono.isBlank() ? req.telefono.trim() : null);
 
         // saveAndFlush dispara las validaciones UNIQUE y CHECK de PostgreSQL dentro de la transacción
@@ -103,7 +106,17 @@ public class AuthService {
         );
     }
 
-    private String detectarRol(Integer idUsuario) {
+    /** Datos de la sesión actual, si la cuenta todavía existe y tiene rol. */
+    public Optional<AuthResponse> sesion(Integer idUsuario) {
+        if (idUsuario == null) return Optional.empty();
+        String rol = detectarRol(idUsuario);
+        if (SIN_ROL.equals(rol)) return Optional.empty();
+        return usuarioRepository.findById(idUsuario).map(u -> new AuthResponse(
+                u.getIdUsuario(), u.getNombre(), u.getCorreo(), rol,
+                "CLIENTE".equals(rol) ? obtenerCarritoActivo(idUsuario) : null, "Sesión activa"));
+    }
+
+    public String detectarRol(Integer idUsuario) {
         Integer esAdmin = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM administrador WHERE id_administrador = ?", Integer.class, idUsuario);
         if (esAdmin != null && esAdmin > 0) return "ADMINISTRADOR";
@@ -116,7 +129,7 @@ public class AuthService {
                 "SELECT COUNT(*) FROM cliente WHERE id_cliente = ?", Integer.class, idUsuario);
         if (esCliente != null && esCliente > 0) return "CLIENTE";
 
-        return "SIN_ROL";
+        return SIN_ROL;
     }
 
     private Integer obtenerCarritoActivo(Integer idCliente) {

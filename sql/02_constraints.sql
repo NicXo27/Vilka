@@ -3,16 +3,18 @@
 -- Se aplican antes de los datos de prueba: 04_seed.sql debe cumplirlas.
 -- =====================================================================
 
+-- RN-01: el correo es único sin distinguir mayúsculas. El login busca así, y con
+-- solo uq_usuario_correo se podría registrar ADMIN1@... y bloquear a admin1@...
+CREATE UNIQUE INDEX uq_usuario_correo_minusculas ON Usuario (LOWER(Correo));
+
 ALTER TABLE Usuario
 	ADD CONSTRAINT chk_fecha_registro CHECK(Fecha_Registro > '2026-10-01');
 
+-- RNF-01: solo se admite un hash BCrypt, nunca la contraseña en texto plano.
+-- Las reglas de la contraseña (8+ caracteres, mayúscula y número) las valida el
+-- backend antes de calcular el hash.
 ALTER TABLE Usuario
-	ADD CONSTRAINT chk_constraseña
-	CHECK (
-		CHAR_LENGTH(contrasenia) BETWEEN 8 AND 100
-		AND REGEXP_LIKE(contrasenia, '[A-Z]', 'c')
-		AND REGEXP_LIKE(contrasenia, '[0-9]')
-	);
+	ADD CONSTRAINT chk_contrasenia_hash CHECK(Contrasenia ~ '^[$]2[aby][$][0-9]{2}[$][./A-Za-z0-9]{53}$');
 
 ALTER TABLE Vendedor
 	ADD CONSTRAINT chk_reputacion_promedio CHECK(Reputacion_Promedio >= 0);

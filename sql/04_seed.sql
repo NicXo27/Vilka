@@ -28,25 +28,27 @@
 -- =====================================================================
 
 -- 1. Usuario: admins 1-5, vendedores 6-10, clientes 11-18
+-- Todos usan la misma contraseña de prueba (la primera que recibe crypt); cada hash
+-- es distinto porque lleva su propia sal.
 INSERT INTO Usuario (ID_Usuario, Nombre, Correo, Contrasenia, Telefono, Fecha_Registro) VALUES
-(1,  'Nicolas',   'admin1@tienda.com',    '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573001111111', '2026-10-02 08:00:00'),
-(2,  'Sergio',    'admin2@tienda.com',    '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573001111112', '2026-10-02 08:00:00'),
-(3,  'Sebastian', 'admin3@tienda.com',    '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573001111113', '2026-10-02 08:00:00'),
-(4,  'Julian',    'admin4@tienda.com',    '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573001111114', '2026-10-02 08:00:00'),
-(5,  'Angela',    'admin5@tienda.com',    '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573001111115', '2026-10-02 08:00:00'),
-(6,  'Nicolas',   'vendedor1@tienda.com', '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573002222221', '2026-10-03 09:00:00'),
-(7,  'Sergio',    'vendedor2@tienda.com', '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573002222222', '2026-10-03 09:00:00'),
-(8,  'Sebastian', 'vendedor3@tienda.com', '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573002222223', '2026-10-03 09:00:00'),
-(9,  'Julian',    'vendedor4@tienda.com', '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573002222224', '2026-10-03 09:00:00'),
-(10, 'Angela',    'vendedor5@tienda.com', '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573002222225', '2026-10-03 09:00:00'),
-(11, 'Nicolas',   'cliente1@gmail.com',   '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573003333331', '2026-10-05 10:00:00'),
-(12, 'Sergio',    'cliente2@gmail.com',   '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573003333332', '2026-10-05 10:00:00'),
-(13, 'Sebastian', 'cliente3@gmail.com',   '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573003333333', '2026-10-05 10:00:00'),
-(14, 'Julian',    'cliente4@gmail.com',   '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573003333334', '2026-10-05 10:00:00'),
-(15, 'Angela',    'cliente5@gmail.com',   '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573003333335', '2026-10-05 10:00:00'),
-(16, 'Valentina', 'cliente6@gmail.com',   '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573003333336', '2026-11-01 12:00:00'),
-(17, 'Andres',    'cliente7@gmail.com',   '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573003333337', '2026-11-01 12:00:00'),
-(18, 'Camila',    'cliente8@gmail.com',   '2a12$eImiTXuWVxjM72fGC47Auu94g.YyB4y/9p', '+573003333338', '2026-11-01 12:00:00');
+(1,  'Nicolas',   'admin1@tienda.com',    crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573001111111', '2026-10-02 08:00:00'),
+(2,  'Sergio',    'admin2@tienda.com',    crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573001111112', '2026-10-02 08:00:00'),
+(3,  'Sebastian', 'admin3@tienda.com',    crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573001111113', '2026-10-02 08:00:00'),
+(4,  'Julian',    'admin4@tienda.com',    crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573001111114', '2026-10-02 08:00:00'),
+(5,  'Angela',    'admin5@tienda.com',    crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573001111115', '2026-10-02 08:00:00'),
+(6,  'Nicolas',   'vendedor1@tienda.com', crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573002222221', '2026-10-03 09:00:00'),
+(7,  'Sergio',    'vendedor2@tienda.com', crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573002222222', '2026-10-03 09:00:00'),
+(8,  'Sebastian', 'vendedor3@tienda.com', crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573002222223', '2026-10-03 09:00:00'),
+(9,  'Julian',    'vendedor4@tienda.com', crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573002222224', '2026-10-03 09:00:00'),
+(10, 'Angela',    'vendedor5@tienda.com', crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573002222225', '2026-10-03 09:00:00'),
+(11, 'Nicolas',   'cliente1@gmail.com',   crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573003333331', '2026-10-05 10:00:00'),
+(12, 'Sergio',    'cliente2@gmail.com',   crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573003333332', '2026-10-05 10:00:00'),
+(13, 'Sebastian', 'cliente3@gmail.com',   crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573003333333', '2026-10-05 10:00:00'),
+(14, 'Julian',    'cliente4@gmail.com',   crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573003333334', '2026-10-05 10:00:00'),
+(15, 'Angela',    'cliente5@gmail.com',   crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573003333335', '2026-10-05 10:00:00'),
+(16, 'Valentina', 'cliente6@gmail.com',   crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573003333336', '2026-11-01 12:00:00'),
+(17, 'Andres',    'cliente7@gmail.com',   crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573003333337', '2026-11-01 12:00:00'),
+(18, 'Camila',    'cliente8@gmail.com',   crypt('VilkaDemo2026', gen_salt('bf', 10)), '+573003333338', '2026-11-01 12:00:00');
 
 SELECT setval('usuario_id_usuario_seq', (SELECT MAX(ID_Usuario) FROM Usuario));
 

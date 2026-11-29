@@ -20,9 +20,7 @@ export default function ProductoDetalle({ usuario }) {
   const [ofertasPrendas, setOfertasPrendas] = useState([]);
   const [vendedores, setVendedores] = useState([]);
   const [resenias, setResenias] = useState([]);
-  const [usuarios, setUsuarios] = useState([]);
-  const [listasDeseos, setListasDeseos] = useState([]);
-  const [listasDeseosPrendas, setListasDeseosPrendas] = useState([]);
+  const [deseos, setDeseos] = useState([]); // idPrenda en la lista del cliente
 
   // Estados de interfaz
   const [cargando, setCargando] = useState(true);
@@ -56,37 +54,13 @@ export default function ProductoDetalle({ usuario }) {
     try {
       setCargando(true);
       setErrorCarga('');
-      const [
-        dataPrendas,
-        dataCategorias,
-        dataOfertas,
-        dataOfertasPrendas,
-        dataVendedores,
-        dataResenias,
-        dataUsuarios,
-        dataListas,
-        dataListasPrendas,
-      ] = await Promise.all([
-        api.list('prendas'),
-        api.list('categorias'),
-        api.list('ofertas'),
-        api.list('ofertasPrendas'),
-        api.list('vendedores').catch(() => []),
-        api.list('resenias'),
-        api.list('usuarios').catch(() => []),
-        api.list('listasDeseos').catch(() => []),
-        api.list('listasDeseosPrendas').catch(() => []),
-      ]);
-
-      setPrendas(dataPrendas || []);
-      setCategorias(dataCategorias || []);
-      setOfertas(dataOfertas || []);
-      setOfertasPrendas(dataOfertasPrendas || []);
-      setVendedores(dataVendedores || []);
-      setResenias(dataResenias || []);
-      setUsuarios(dataUsuarios || []);
-      setListasDeseos(dataListas || []);
-      setListasDeseosPrendas(dataListasPrendas || []);
+      const ficha = await api.fichaTienda();
+      setPrendas(ficha.prendas);
+      setCategorias(ficha.categorias);
+      setOfertas(ficha.ofertas);
+      setOfertasPrendas(ficha.ofertasPrendas);
+      setVendedores(ficha.vendedores);
+      setResenias(ficha.resenias);
     } catch (err) {
       setErrorCarga(err.message || 'No se pudo cargar la información del producto.');
     } finally {
@@ -97,6 +71,12 @@ export default function ProductoDetalle({ usuario }) {
   useEffect(() => {
     cargarTodo();
   }, []);
+
+  useEffect(() => {
+    setDeseos([]);
+    if (!clienteActivoId) return;
+    api.deseos(clienteActivoId).then(setDeseos).catch(() => {});
+  }, [clienteActivoId]);
 
   const prendaActual = useMemo(() => {
     if (!prendas.length) return null;
@@ -142,13 +122,12 @@ export default function ProductoDetalle({ usuario }) {
   const vendedorOferta = useMemo(() => {
     if (!ofertaVigente) return null;
     const vend = vendedores.find((v) => v.idVendedor === ofertaVigente.idVendedor);
-    const usr = usuarios.find((u) => u.idUsuario === ofertaVigente.idVendedor);
     if (!vend) return null;
     return {
-      nombre: usr ? usr.nombre : `Vendedor #${vend.idVendedor}`,
+      nombre: vend.nombre || `Vendedor #${vend.idVendedor}`,
       reputacion: Number(vend.reputacionPromedio || 0).toFixed(2),
     };
-  }, [ofertaVigente, vendedores, usuarios]);
+  }, [ofertaVigente, vendedores]);
 
   const precioFinal = useMemo(() => {
     if (!prendaActual) return 0;
@@ -161,15 +140,9 @@ export default function ProductoDetalle({ usuario }) {
     if (!prendaActual) return [];
     return resenias
       .filter((r) => r.idPrenda === prendaActual.idPrenda)
-      .map((r) => {
-        const user = usuarios.find((u) => u.idUsuario === r.idCliente);
-        return {
-          ...r,
-          nombreCliente: user ? user.nombre : `Cliente #${r.idCliente}`,
-        };
-      })
+      .map((r) => ({ ...r, nombreCliente: r.nombreCliente || 'Cliente' }))
       .reverse();
-  }, [resenias, usuarios, prendaActual]);
+  }, [resenias, prendaActual]);
 
   const statsResenias = useMemo(() => {
     const total = reseniasPrenda.length;
@@ -190,21 +163,7 @@ export default function ProductoDetalle({ usuario }) {
     };
   }, [reseniasPrenda]);
 
-  const listaCliente = useMemo(() => {
-    if (!clienteActivoId) return null;
-    return listasDeseos.find((l) => l.idCliente === clienteActivoId) || null;
-  }, [listasDeseos, clienteActivoId]);
-
-  const relacionDeseoActual = useMemo(() => {
-    if (!listaCliente || !prendaActual) return null;
-    return (
-      listasDeseosPrendas.find(
-        (lp) =>
-          lp.idLista === listaCliente.idLista &&
-          lp.idPrenda === prendaActual.idPrenda
-      ) || null
-    );
-  }, [listaCliente, listasDeseosPrendas, prendaActual]);
+  const enDeseos = Boolean(prendaActual) && deseos.includes(prendaActual.idPrenda);
 
   const notificar = (tipo, texto) => {
     setAviso({ tipo, texto });
@@ -255,32 +214,14 @@ export default function ProductoDetalle({ usuario }) {
     if (!prendaActual) return;
 
     try {
-      let lista = listaCliente;
-      if (!lista) {
-        lista = await api.create('listasDeseos', {
-          idCliente: clienteActivoId,
-        });
-        setListasDeseos((prev) => [...prev, lista]);
-      }
-
-      if (relacionDeseoActual) {
-        await api.remove('listasDeseosPrendas', relacionDeseoActual);
-        setListasDeseosPrendas((prev) =>
-          prev.filter(
-            (lp) =>
-              !(
-                lp.idLista === lista.idLista &&
-                lp.idPrenda === prendaActual.idPrenda
-              )
-          )
-        );
+      const idPrenda = prendaActual.idPrenda;
+      if (enDeseos) {
+        await api.quitarDeseo(clienteActivoId, idPrenda);
+        setDeseos((prev) => prev.filter((x) => x !== idPrenda));
         notificar('info', 'Prenda quitada de tu lista de deseos.');
       } else {
-        const creado = await api.create('listasDeseosPrendas', {
-          idLista: lista.idLista,
-          idPrenda: prendaActual.idPrenda,
-        });
-        setListasDeseosPrendas((prev) => [...prev, creado]);
+        await api.agregarDeseo(clienteActivoId, idPrenda);
+        setDeseos((prev) => [...prev, idPrenda]);
         notificar('ok', 'Prenda guardada en tu lista de deseos.');
       }
     } catch (err) {
@@ -312,8 +253,7 @@ export default function ProductoDetalle({ usuario }) {
 
     try {
       setEnviandoResenia(true);
-      const nueva = await api.create('resenias', {
-        idCliente: clienteActivoId,
+      const nueva = await api.publicarResenia({
         idPrenda: prendaActual.idPrenda,
         textoResenia: comentarioLimpio,
         puntuacion: Number(puntuacion),
@@ -560,10 +500,10 @@ export default function ProductoDetalle({ usuario }) {
 
               <button
                 type="button"
-                className={`btn ${relacionDeseoActual ? 'pd-btn-deseo-activo' : ''}`}
+                className={`btn ${enDeseos ? 'pd-btn-deseo-activo' : ''}`}
                 onClick={handleToggleDeseos}
               >
-                {relacionDeseoActual ? '♥ En lista de deseos' : '♡ Guardar en deseos'}
+                {enDeseos ? '♥ En lista de deseos' : '♡ Guardar en deseos'}
               </button>
             </div>
           )}

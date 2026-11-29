@@ -43,7 +43,7 @@ Prioridad: **A** = rompe una regla entregada o se nota en la demo · **B** = el 
 | ✅ C-13 | B | Checklist sem. 3: "nombres explícitos en todos los CONSTRAINT". Las PK y UNIQUE tienen nombres automáticos (`usuario_correo_key`, `pago_id_pedido_key`, `*_pkey`…). | Nombrarlas: `pk_*`, `uq_usuario_correo`, `uq_pago_pedido`, etc. |
 | ✅ C-14 | B | Checklist sem. 3: "script ejecutable desde cero con DROP IF EXISTS". No tiene DROP, y `CREATE ROLE` falla si los roles ya existen, porque son globales del servidor y no de la BD. | Separar en `01_ddl.sql`, `02_datos.sql`, `03_vistas.sql`, `04_dcl.sql` (el lab de la sem. 13 pide `dcl.sql` aparte), con `DROP ... IF EXISTS`. Agregar un `reset_db.ps1`. |
 | ✅ C-15 | B | Las FK se crean dos veces: en línea en el `CREATE TABLE` y luego con DROP + ADD. Es confuso. | Declararlas una sola vez, con nombre, dentro del `CREATE TABLE`. |
-| C-16 | C | El CHECK de contraseña se llama `chk_constraseña` (con errata y "ñ" en el nombre). Además valida mayúscula y número sobre el valor guardado, que según RNF-01 debería ser un hash. | Renombrar a `chk_contrasenia`. Validar la contraseña en texto plano en el backend y guardar un hash BCrypt. El CHECK solo debería validar el formato del hash (o eliminarse). |
+| ✅ C-16 | C | El CHECK de contraseña se llama `chk_constraseña` (con errata y "ñ" en el nombre). Además valida mayúscula y número sobre el valor guardado, que según RNF-01 debería ser un hash. | Renombrar a `chk_contrasenia`. Validar la contraseña en texto plano en el backend y guardar un hash BCrypt. El CHECK solo debería validar el formato del hash (o eliminarse). |
 | C-17 | C | RN-02: nada impide que un mismo usuario sea cliente y vendedor a la vez, y la regla menciona una entidad "Rol" que no existe. | Aceptar los subtipos solapados y ajustar el texto de RN-02, o agregar `Usuario.Tipo` con un CHECK. |
 | ✅ C-18 | C | `Calificacion_Vendedor` se liga al `Pedido`; si el pedido es autónomo (sin vendedor) la calificación queda sin vendedor. | Trigger o CHECK que exija `Pedido.ID_Vendedor IS NOT NULL`. |
 | ✅ C-19 | C | `v_reporte_ventas_categoria` calcula `AVG(pr.Precio)` después del JOIN con `Detalle_Pedido`: con más ventas por prenda, el promedio se infla (el lab de la sem. 13 lo advierte). | Calcular el promedio con una subconsulta sobre `Prenda`. |
@@ -62,7 +62,8 @@ Unificación en `sql/` (2026-11-24):
 - Su seed trae cambios propios: ofertas 1 y 3 vigentes hasta diciembre, la prenda 6 en una lista de deseos sin ventas (para P9) y el texto de una notificación. Por eso `realizar_pedido` ahora aplica la oferta 1 a la prenda 1.
 - Se comparó un `pg_dump` de la BD cargada con el script viejo contra uno de la BD cargada con `sql/`: la estructura es idéntica (tablas, restricciones, triggers, funciones y permisos).
 - `cargar_bd.ps1` se puede ejecutar varias veces: los roles se crean solo si no existen.
-- Sigue pendiente C-16 (`chk_constraseña`), que ahora está en `02_constraints`.
+- RN-01: `uq_usuario_correo_minusculas` impide dos cuentas con el mismo correo en distinta capitalización (bloqueaban el login).
+- C-16: `chk_contrasenia_hash` reemplaza a `chk_constraseña` y solo admite hashes BCrypt.
 
 Comisiones, reputación y nombres (2026-11-28: C-09, C-10, C-11, C-13, C-19):
 - `Vendedor.Reputacion_Promedio` y `Comisiones_Acumuladas` las calcula siempre la BD (`trg_vendedor_calculados`); lo que se escriba a mano se reemplaza.
@@ -85,7 +86,7 @@ Comisiones, reputación y nombres (2026-11-28: C-09, C-10, C-11, C-13, C-19):
 | ✅ D-05 | A | `Fecha_Pedido` toma la fecha de carga del script → P1 (mes), P6 (trimestre), P10 (último mes) y P11 (6 meses) no muestran nada interesante. | Fechas explícitas repartidas en varios meses. |
 | ✅ D-06 | B | Faltan casos "sin relación" para las consultas de ausencia: prenda con stock 0 (P14), prenda en lista de deseos nunca comprada (P9), talla M (P2), varios colores por categoría (P8). | Ampliar el catálogo a unas 15–20 prendas y unos 10–15 pedidos. |
 | ✅ D-07 | C | Hay pagos con `PSE` y `Efectivo`, pero el alcance dice que solo hay pago con tarjeta y que PSE está excluido. | Usar `Tarjeta_Credito` / `Tarjeta_Debito`. |
-| D-08 | C | Las contraseñas de prueba (`2a12$eImi…`) son un hash BCrypt incompleto (le falta el `$` inicial) y todos los usuarios tienen la misma. | Generar hashes BCrypt reales de una contraseña de prueba conocida, para poder hacer login en la demo. |
+| ✅ D-08 | C | Las contraseñas de prueba (`2a12$eImi…`) son un hash BCrypt incompleto (le falta el `$` inicial) y todos los usuarios tienen la misma. | Generar hashes BCrypt reales de una contraseña de prueba conocida, para poder hacer login en la demo. |
 | ✅ D-09 | C | La oferta 4 (15–20 oct) se aplicó a un pedido de noviembre: la oferta ya había vencido. | Coherente con las fechas de D-05. |
 
 Datos de prueba rehechos (2026-11-24, `sql/04_seed.sql`):
@@ -137,7 +138,7 @@ Permisos (2026-11-24):
 - Endpoint transaccional "realizar pedido", que llame a la función de la BD (C-06).
 - ✅ Endpoints `/api/consultas` y `/api/consultas/{1..15}` que devuelvan el resultado **y** el texto SQL.
 - Endpoints de demostración: violar un CHECK, una FK y un permiso, y mostrar el error real de PostgreSQL.
-- Login con contraseña hasheada (BCrypt) y rol del usuario (C-16, D-08).
+- ✅ Login con contraseña hasheada (BCrypt con `pgcrypto`), sesión en el servidor y permisos por rol en la API (C-16, D-08).
 
 ### Fase 3 — Frontend (3 módulos de la Entrega 1 + demo)
 - **Tienda (cliente):** catálogo con filtros (RF-07), detalle con reseñas y reputación del vendedor (RF-05), carrito, checkout, lista de deseos, mis pedidos, reembolso y notificaciones.
