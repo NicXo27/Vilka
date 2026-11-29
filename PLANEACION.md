@@ -10,10 +10,10 @@ Documentos de referencia (fuera del repo): `Entrega1_Vikla_020-85.pdf`, `1_Lab_L
 
 | Fase | Estado |
 |---|---|
-| 0. Repo y entorno | ✅ Hecha (código en el repo, `.gitignore`, Maven Wrapper; 2 commits locales sin push) |
-| 1. Base de datos local + correcciones del SQL | 🟡 En curso: prioridad A hecha (esquema C-01 a C-08, datos D-01 a D-07 y D-09, permisos P-01 y P-02) y scripts unificados en `sql/` (C-14, C-15); falta el resto de prioridad B |
-| 2. Backend Spring Boot | ⬜ |
-| 3. Frontend | ⬜ |
+| 0. Repo y entorno | ✅ Hecha (código en el repo, `.gitignore`, Maven Wrapper; todo en GitHub) |
+| 1. Base de datos local + correcciones del SQL | 🟡 Prioridades A y B hechas; solo falta C-17 |
+| 2. Backend Spring Boot | 🟡 Faltan los endpoints de demostración (violar un CHECK, una FK y un permiso) |
+| 3. Frontend | 🟡 Tienda, vendedor y gerencia completos; falta la página de demostración de restricciones y roles |
 | 4. Todo en un solo servidor localhost | ⬜ |
 | 5. Pruebas y guion de demo | ⬜ |
 

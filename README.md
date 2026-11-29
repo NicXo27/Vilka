@@ -12,11 +12,11 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 
 ## 📊 Planeación y Estado del Proyecto
 
-**Avance general:** `20 completadas` · `1 en curso` · `2 pendientes`
+**Avance general:** `23 completadas` · `0 en curso` · `0 pendientes`
 
 | Módulo | Completadas | En curso | Pendientes |
 | :--- | :---: | :---: | :---: |
-| **Tienda (cliente)** | 7 | 1 | 2 |
+| **Tienda (cliente)** | 10 | 0 | 0 |
 | **Panel del vendedor** | 4 | 0 | 0 |
 | **Panel de gerencia** | 5 | 0 | 0 |
 | **Acceso y roles** | 4 | 0 | 0 |
@@ -28,13 +28,13 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 | ✅ | **Vitrina con filtros** | Categoría, talla, disponibles y oferta |
 | ✅ | **Agregar al carrito** | Operativo desde tienda y detalle |
 | ✅ | **Detalle de producto** | Incluye reseñas y reputación del vendedor *(Juli, PR #2)* |
-| 🟡 | **Lista de deseos** | Se agrega desde el detalle; falta crear su página propia |
+| ✅ | **Lista de deseos** | Se agrega desde el detalle; página propia para comprar o quitar |
 | ✅ | **Página del carrito y pago** | Compra autónoma o con asesor, pago con tarjeta |
 | ✅ | **Mis pedidos** | Historial y estado de compras del cliente |
 | ✅ | **Pedir reembolso** | Solicitud sobre pedidos elegibles |
 | ✅ | **Calificar al vendedor** | Puntuación tras compra asesorada |
-| ⬜ | **Notificaciones** | Bandeja de avisos al usuario |
-| ⬜ | **Mi perfil** | Consulta y edición de datos del cliente |
+| ✅ | **Notificaciones** | Bandeja de avisos al usuario |
+| ✅ | **Mi perfil** | Consulta y edición de datos del cliente |
 
 ### 2. Panel del Vendedor
 

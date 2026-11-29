@@ -1,0 +1,19 @@
+/* ---------- cuenta del cliente: deseos, notificaciones y perfil */
+.cta-ok { background: var(--ok-bg); color: var(--ok); }
+.cta-enlace { display: inline-block; text-decoration: none; }
+.cta-lista { list-style: none; margin: 0; padding: 0; }
+.cta-lista li { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; padding: 0.9rem 1rem; border-bottom: 1px solid var(--border); }
+.cta-lista li:last-child { border-bottom: 0; }
+.cta-nueva { background: var(--accent-soft); }
+.cta-foto { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.cta-foto-vacia { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.cta-texto { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.cta-texto p { margin: 0.1rem 0; }
+.cta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1rem; align-items: start; }
+.cta-form { display: flex; flex-direction: column; gap: 0.8rem; }
+.cta-form h2 { margin: 0; }
+.cta-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.83rem; color: var(--muted); }
+.cta-form input { font: inherit; color: var(--text); padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); min-width: 0; }
+.cta-form input:disabled { background: var(--bg); color: var(--muted); }
+.cta-contador { display: inline-block; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 99px; background: var(--accent); color: #fff; font-size: 0.72rem; text-align: center; }
+.nav-link.active .cta-contador { background: #fff; color: var(--accent); }
