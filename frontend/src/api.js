@@ -218,6 +218,18 @@ export const api = {
 
   crearCategoria: (datos) => soloBd(() => http('POST', 'inventario/categorias', datos)),
 
+  perfil: () => soloBd(() => http('GET', 'tienda/perfil')),
+
+  cambiarPerfil: (datos) => soloBd(() => http('PUT', 'tienda/perfil', datos)),
+
+  cambiarContrasenia: (datos) => soloBd(() => http('PUT', 'tienda/perfil/contrasenia', datos)),
+
+  notificaciones: () => soloBd(() => http('GET', 'tienda/notificaciones')),
+
+  marcarNotificacion: (id, leida) => soloBd(() => http('PUT', `tienda/notificaciones/${id}`, { leida })),
+
+  leerNotificaciones: () => soloBd(() => http('PUT', 'tienda/notificaciones')),
+
   fichaTienda: async () => {
     if (!USE_MOCK) return http('GET', 'tienda/ficha');
     const claves = ['prendas', 'categorias', 'ofertas', 'ofertasPrendas', 'vendedores', 'resenias', 'usuarios'];

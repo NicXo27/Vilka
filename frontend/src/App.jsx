@@ -15,6 +15,9 @@ import MisPedidos from './pages/MisPedidos.jsx';
 import Consultas from './pages/Consultas.jsx';
 import PanelVendedor from './pages/PanelVendedor.jsx';
 import Inventario from './pages/Inventario.jsx';
+import ListaDeseos from './pages/ListaDeseos.jsx';
+import Notificaciones from './pages/Notificaciones.jsx';
+import Perfil from './pages/Perfil.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 
 export default function App() {
@@ -70,6 +73,20 @@ export default function App() {
     };
   }, [usuario?.idUsuario, usuario?.rol]);
 
+  // Notificaciones sin leer del cliente: se revisan al cambiar de página
+  const [sinLeer, setSinLeer] = useState(0);
+  useEffect(() => {
+    if (rolVerificado !== 'CLIENTE') {
+      setSinLeer(0);
+      return undefined;
+    }
+    let activo = true;
+    api.notificaciones()
+      .then((l) => { if (activo) setSinLeer(l.filter((n) => !n.leida).length); })
+      .catch(() => {});
+    return () => { activo = false; };
+  }, [rolVerificado, usuario?.idUsuario, location.pathname]);
+
   const esAdmin = rolVerificado === 'ADMINISTRADOR';
 
   return (
@@ -98,6 +115,14 @@ export default function App() {
               <>
                 <NavLink to="/carrito" className="nav-link">Carrito y pago</NavLink>
                 <NavLink to="/pedidos" className="nav-link">Mis pedidos</NavLink>
+                <NavLink to="/deseos" className="nav-link">Lista de deseos</NavLink>
+                <NavLink to="/notificaciones" className="nav-link">
+                  Notificaciones{' '}
+                  {sinLeer > 0 && (
+                    <span className="cta-contador">{sinLeer}<span className="sr-only"> sin leer</span></span>
+                  )}
+                </NavLink>
+                <NavLink to="/perfil" className="nav-link">Mi perfil</NavLink>
               </>
             )}
           </div>
@@ -213,6 +238,43 @@ export default function App() {
                   onInvalidarSesion={cerrarSesion}
                 >
                   <MisPedidos usuario={usuario} />
+                </RutaProtegida>
+              }
+            />
+
+            <Route
+              path="/deseos"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['CLIENTE']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <ListaDeseos usuario={usuario} />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/notificaciones"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['CLIENTE']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <Notificaciones onCambio={setSinLeer} />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/perfil"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['CLIENTE']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <Perfil usuario={usuario} onActualizar={handleAuth} />
                 </RutaProtegida>
               }
             />
