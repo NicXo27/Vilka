@@ -20,6 +20,7 @@ import javax.sql.DataSource;
  *   app      -> vilka_app      (tienda: catálogo, vendedores, realizar_pedido)
  *   reportes -> vilka_reportes (reportes: solo vistas, nunca tablas base)
  *   vendedor -> vilka_vendedor (panel del vendedor: sus ventas y ofertas, con RLS)
+ *   inventario -> vilka_inventario (inventario: prendas y categorías)
  */
 @Configuration
 public class DataSourceConfig {
@@ -96,6 +97,24 @@ public class DataSourceConfig {
 
     @Bean
     public JdbcTemplate vendedorJdbc(@Qualifier("vendedorDataSource") DataSource ds) {
+        return new JdbcTemplate(ds);
+    }
+
+    // ---- inventario ------------------------------------------------------
+
+    @Bean
+    @ConfigurationProperties("vilka.datasource.inventario")
+    public DataSourceProperties inventarioProperties() {
+        return new DataSourceProperties();
+    }
+
+    @Bean
+    public DataSource inventarioDataSource(@Qualifier("inventarioProperties") DataSourceProperties props) {
+        return crear(props, "inventario", 2);
+    }
+
+    @Bean
+    public JdbcTemplate inventarioJdbc(@Qualifier("inventarioDataSource") DataSource ds) {
         return new JdbcTemplate(ds);
     }
 

@@ -206,6 +206,18 @@ export const api = {
   eliminarOferta: (idVendedor, idOferta) =>
     soloBd(() => http('DELETE', `panel-vendedor/${idVendedor}/ofertas/${idOferta}`)),
 
+  // recurso: prendas | categorias
+  inventario: (recurso) => soloBd(() => http('GET', `inventario/${recurso}`)),
+
+  ajustarStock: (idPrenda, cantidad) =>
+    soloBd(() => http('POST', `inventario/prendas/${idPrenda}/ajuste`, { cantidad })),
+
+  crearPrenda: (datos) => soloBd(() => http('POST', 'inventario/prendas', datos)),
+
+  cambiarPrenda: (idPrenda, datos) => soloBd(() => http('PUT', `inventario/prendas/${idPrenda}`, datos)),
+
+  crearCategoria: (datos) => soloBd(() => http('POST', 'inventario/categorias', datos)),
+
   fichaTienda: async () => {
     if (!USE_MOCK) return http('GET', 'tienda/ficha');
     const claves = ['prendas', 'categorias', 'ofertas', 'ofertasPrendas', 'vendedores', 'resenias', 'usuarios'];

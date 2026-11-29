@@ -134,7 +134,7 @@ Permisos (2026-11-24):
 6. Ajustar el DCL: ✅ P-02, `vilka_admin` y `vilka_vendedor` con RLS en `08_panel_vendedor.sql` (P-03).
 
 ### Fase 2 — Backend Spring Boot
-- ✅ Una conexión por rol (P-01): `vilka_admin` (CRUD), `vilka_app` (`/api/tienda`) y `vilka_reportes` (`/api/reportes`). ✅ `vilka_vendedor` (`/api/panel-vendedor`). Falta usar `vilka_inventario` en el panel de catálogo.
+- ✅ Una conexión por rol (P-01): `vilka_admin` (CRUD), `vilka_app` (`/api/tienda`) y `vilka_reportes` (`/api/reportes`). ✅ `vilka_vendedor` (`/api/panel-vendedor`). ✅ `vilka_inventario` (`/api/inventario`).
 - Endpoint transaccional "realizar pedido", que llame a la función de la BD (C-06).
 - ✅ Endpoints `/api/consultas` y `/api/consultas/{1..15}` que devuelvan el resultado **y** el texto SQL.
 - Endpoints de demostración: violar un CHECK, una FK y un permiso, y mostrar el error real de PostgreSQL.

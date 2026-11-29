@@ -14,6 +14,7 @@ import Carrito from './pages/Carrito.jsx';
 import MisPedidos from './pages/MisPedidos.jsx';
 import Consultas from './pages/Consultas.jsx';
 import PanelVendedor from './pages/PanelVendedor.jsx';
+import Inventario from './pages/Inventario.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 
 export default function App() {
@@ -114,6 +115,7 @@ export default function App() {
               <div className="nav-group">
                 <p className="nav-title">Administración</p>
                 <NavLink to="/panel" className="nav-link">Panel</NavLink>
+                <NavLink to="/inventario" className="nav-link">Inventario</NavLink>
               </div>
 
               {GROUPS.map((g) => (
@@ -251,6 +253,18 @@ export default function App() {
                   onInvalidarSesion={cerrarSesion}
                 >
                   <TablePage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/inventario"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['ADMINISTRADOR']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <Inventario />
                 </RutaProtegida>
               }
             />

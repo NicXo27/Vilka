@@ -12,13 +12,13 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 
 ## 📊 Planeación y Estado del Proyecto
 
-**Avance general:** `19 completadas` · `1 en curso` · `3 pendientes`
+**Avance general:** `20 completadas` · `1 en curso` · `2 pendientes`
 
 | Módulo | Completadas | En curso | Pendientes |
 | :--- | :---: | :---: | :---: |
 | **Tienda (cliente)** | 7 | 1 | 2 |
 | **Panel del vendedor** | 4 | 0 | 0 |
-| **Panel de gerencia** | 4 | 0 | 1 |
+| **Panel de gerencia** | 5 | 0 | 0 |
 | **Acceso y roles** | 4 | 0 | 0 |
 
 ### 1. Tienda (Cliente)
@@ -51,7 +51,7 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 | :---: | :--- | :--- |
 | ✅ | **CRUD de las 19 tablas** | Administración completa de entidades |
 | ✅ | **Reportes con las 4 vistas** | Consultas sobre vistas SQL |
-| ⬜ | **Inventario con `vilka_inventario`** | Control de stock usando su rol específico |
+| ✅ | **Inventario con `vilka_inventario`** | Control de stock usando su rol específico |
 | ✅ | **Reportes analíticos adicionales** | Preguntas P1–P15 con su SQL: más vendidos, vendedor más solicitado y % asesoradas vs. autónomas |
 | ✅ | **Registro de auditoría** | Historial de cambios sobre tablas críticas *(Sebastián)* |
 
@@ -126,11 +126,12 @@ El backend **no utiliza el superusuario `postgres`**: abre una conexión indepen
 | `/api/{tabla}` *(administración)* | `vilka_admin` | Lee y modifica datos de todas las tablas. No puede borrar tablas, desactivar triggers ni alterar permisos |
 | `/api/tienda/...` *(tienda)* | `vilka_app` | Operaciones mínimas de cliente: catálogo, vista pública de vendedores y `realizar_pedido()` |
 | `/api/reportes/...` y `/api/consultas/...` *(reportes)* | `vilka_reportes` | Solo lectura sobre vistas; sin acceso a tablas base |
+| `/api/inventario/...` *(inventario)* | `vilka_inventario` | Prendas, stock y categorías; sin acceso a clientes, pedidos ni pagos |
 | `/api/panel-vendedor/...` *(vendedor)* | `vilka_vendedor` | Solo sus ventas, calificaciones y ofertas, con seguridad a nivel de fila (RLS) |
 
 - **Acceso a la API:** la vitrina y la ficha de producto son públicas; el resto exige iniciar sesión con el rol que corresponde (`AccesoInterceptor`). Las cuentas de prueba y su contraseña están en `sql/04_seed.sql`.
 - **Verificación de conexiones:** con sesión de administrador, consulta `GET /api/conexiones` para comprobar con qué rol entra cada pool.
-- **Variables de entorno opcionales:** si cambias las claves por defecto de `06_dcl.sql`, pásalas mediante `DB_ADMIN_PASSWORD`, `DB_APP_PASSWORD`, `DB_REPORTES_PASSWORD` y `DB_VENDEDOR_PASSWORD`. Para cambiar la ruta de conexión usa `DB_URL` (por defecto `jdbc:postgresql://localhost:5432/vilka`).
+- **Variables de entorno opcionales:** si cambias las claves por defecto de `06_dcl.sql`, pásalas mediante `DB_ADMIN_PASSWORD`, `DB_APP_PASSWORD`, `DB_REPORTES_PASSWORD`, `DB_VENDEDOR_PASSWORD` y `DB_INVENTARIO_PASSWORD`. Para cambiar la ruta de conexión usa `DB_URL` (por defecto `jdbc:postgresql://localhost:5432/vilka`).
 
 ### 3. Frontend (puerto 5173)
 
