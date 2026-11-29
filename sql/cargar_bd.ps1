@@ -47,7 +47,7 @@ if (-not $existe) {
 # 2. Ejecutar los scripts en orden, todos en una transacción
 $carpeta = $PSScriptRoot
 $scripts = "00_drop.sql", "01_schema.sql", "02_constraints.sql", "03_views.sql",
-           "04_seed.sql", "05_triggers.sql", "06_dcl.sql"
+           "04_seed.sql", "05_triggers.sql", "06_dcl.sql", "07_consultas.sql"
 
 $argumentos = @("-d", $BaseDatos, "-q", "-1", "-v", "ON_ERROR_STOP=1")
 foreach ($s in $scripts) {

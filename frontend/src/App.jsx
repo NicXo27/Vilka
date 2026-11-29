@@ -12,6 +12,7 @@ import Login from './pages/Login.jsx';
 import Productos from './pages/Productos.jsx';
 import Carrito from './pages/Carrito.jsx';
 import MisPedidos from './pages/MisPedidos.jsx';
+import Consultas from './pages/Consultas.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 
 export default function App() {
@@ -121,6 +122,7 @@ export default function App() {
 
               <div className="nav-group">
                 <p className="nav-title">Análisis</p>
+                <NavLink to="/consultas" className="nav-link">Preguntas P1–P15</NavLink>
                 <NavLink to="/reportes" className="nav-link">Reportes</NavLink>
                 <NavLink to="/auditoria" className="nav-link">Auditoría</NavLink>
               </div>
@@ -226,6 +228,18 @@ export default function App() {
                   onInvalidarSesion={cerrarSesion}
                 >
                   <TablePage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/consultas"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['ADMINISTRADOR']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <Consultas />
                 </RutaProtegida>
               }
             />
