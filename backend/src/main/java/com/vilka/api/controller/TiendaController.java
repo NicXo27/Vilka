@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import javax.sql.DataSource;
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -185,6 +187,119 @@ public class TiendaController {
                 """, idCarrito, idCarrito);
     }
 
+    /**
+     * Contenido del carrito activo con el precio que cobraría la BD hoy: la
+     * misma oferta que elige realizar_pedido y el mismo redondeo del subtotal
+     * (trg_detalle_10_subtotal). Es una vista previa: al pagar lo recalcula la BD.
+     */
+    @GetMapping("/carrito/{idCliente}/detalle")
+    public Map<String, Object> detalleCarrito(@PathVariable Integer idCliente) {
+        List<String> direccion = jdbc.queryForList(
+                "SELECT direccion_envio FROM cliente WHERE id_cliente = ?", String.class, idCliente);
+        if (direccion.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo los clientes tienen carrito");
+        }
+        List<Map<String, Object>> items = itemsDelCarrito(idCliente);
+        BigDecimal total = items.stream()
+                .map(i -> (BigDecimal) i.get("subtotal"))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("direccionEnvio", direccion.get(0));
+        r.put("items", items);
+        r.put("total", total);
+        return r;
+    }
+
+    private List<Map<String, Object>> itemsDelCarrito(Integer idCliente) {
+        Integer idCarrito = carritoActivo(idCliente, false);
+        if (idCarrito == null) {
+            return List.of();
+        }
+        return jdbc.queryForList("""
+                SELECT ic.id_item_carrito     AS "idItem",
+                       p.id_prenda            AS "idPrenda",
+                       p.nombre               AS "nombre",
+                       p.talla                AS "talla",
+                       p.color                AS "color",
+                       p.url_imagen           AS "urlImagen",
+                       p.stock                AS "stock",
+                       p.precio               AS "precio",
+                       ic.cantidad_agregada   AS "cantidad",
+                       o.porcentaje_descuento AS "descuento",
+                       ROUND(p.precio * ic.cantidad_agregada
+                             * (1 - COALESCE(o.porcentaje_descuento, 0) / 100), 2) AS "subtotal"
+                FROM item_carrito ic
+                JOIN prenda p ON p.id_prenda = ic.id_prenda
+                LEFT JOIN LATERAL (
+                    SELECT o.porcentaje_descuento
+                    FROM oferta o
+                    JOIN oferta_prenda op ON op.id_oferta = o.id_oferta
+                    WHERE op.id_prenda = p.id_prenda
+                      AND CURRENT_DATE BETWEEN o.fecha_inicio AND o.fecha_fin
+                    ORDER BY o.porcentaje_descuento DESC
+                    LIMIT 1
+                ) o ON TRUE
+                WHERE ic.id_carrito = ?
+                ORDER BY ic.id_item_carrito
+                """, idCarrito);
+    }
+
+    /**
+     * Carrito activo del cliente, o null. Prefiere el que tiene productos,
+     * igual que realizar_pedido. Con bloqueo, dos operaciones simultáneas
+     * sobre el mismo carrito (p. ej. doble clic en pagar) van una tras otra.
+     */
+    private Integer carritoActivo(Integer idCliente, boolean bloquear) {
+        List<Integer> ids = jdbc.queryForList("""
+                SELECT c.id_carrito FROM carrito c
+                WHERE c.id_cliente = ? AND c.estado_carrito = 'Activo'
+                ORDER BY EXISTS (SELECT 1 FROM item_carrito ic WHERE ic.id_carrito = c.id_carrito) DESC,
+                         c.id_carrito DESC
+                LIMIT 1
+                """ + (bloquear ? "FOR UPDATE OF c" : ""), Integer.class, idCliente);
+        return ids.isEmpty() ? null : ids.get(0);
+    }
+
+    public record CantidadRequest(Integer cantidad) { }
+
+    /** Cambia la cantidad de un ítem, sin pasar del stock. Devuelve el carrito actualizado. */
+    @PutMapping("/carrito/{idCliente}/items/{idItem}")
+    public Map<String, Object> cambiarCantidad(@PathVariable Integer idCliente, @PathVariable Integer idItem,
+                                               @RequestBody CantidadRequest req) {
+        if (req.cantidad() == null || req.cantidad() < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cantidad debe ser mayor que cero");
+        }
+        return tx.execute(status -> {
+            Integer idCarrito = carritoActivo(idCliente, true);
+            List<Integer> stock = jdbc.queryForList("""
+                    SELECT p.stock FROM item_carrito ic
+                    JOIN prenda p ON p.id_prenda = ic.id_prenda
+                    WHERE ic.id_carrito = ? AND ic.id_item_carrito = ?
+                    """, Integer.class, idCarrito, idItem);
+            if (stock.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ese producto ya no está en el carrito");
+            }
+            if (req.cantidad() > stock.get(0)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, stock.get(0) == 0
+                        ? "La prenda está agotada"
+                        : "Solo hay " + stock.get(0) + " unidades en stock");
+            }
+            jdbc.update("UPDATE item_carrito SET cantidad_agregada = ? WHERE id_carrito = ? AND id_item_carrito = ?",
+                    req.cantidad(), idCarrito, idItem);
+            return detalleCarrito(idCliente);
+        });
+    }
+
+    /** Quita un ítem (vilka_app sí puede borrar en Item_Carrito). Devuelve el carrito actualizado. */
+    @DeleteMapping("/carrito/{idCliente}/items/{idItem}")
+    public Map<String, Object> quitarDelCarrito(@PathVariable Integer idCliente, @PathVariable Integer idItem) {
+        return tx.execute(status -> {
+            Integer idCarrito = carritoActivo(idCliente, true);
+            jdbc.update("DELETE FROM item_carrito WHERE id_carrito = ? AND id_item_carrito = ?", idCarrito, idItem);
+            return detalleCarrito(idCliente);
+        });
+    }
+
     /** Reputación pública de los vendedores (RF-05), sin comisiones. */
     @GetMapping("/vendedores")
     public List<Map<String, Object>> vendedores() {
@@ -198,12 +313,15 @@ public class TiendaController {
                 """);
     }
 
-    public record PedidoRequest(Integer idCliente, String metodoPago, Integer idVendedor) { }
+    public record PedidoRequest(Integer idCliente, String metodoPago, Integer idVendedor,
+                                BigDecimal totalEsperado) { }
 
     /**
      * Compra el carrito activo del cliente en una sola transacción
      * (función realizar_pedido: RN-05, RN-09 y RN-16 en la BD).
      * idVendedor es opcional: null = compra autónoma.
+     * totalEsperado es opcional: si el precio u oferta cambió desde que el
+     * cliente vio el carrito, se deshace todo en vez de cobrar otro valor.
      */
     @PostMapping("/pedidos")
     @ResponseStatus(HttpStatus.CREATED)
@@ -211,22 +329,47 @@ public class TiendaController {
         if (req.idCliente() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta idCliente");
         }
-        if (!METODOS_PAGO.contains(req.metodoPago())) {
+        if (req.metodoPago() == null || !METODOS_PAGO.contains(req.metodoPago())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "metodoPago debe ser Tarjeta_Credito o Tarjeta_Debito");
         }
-        Integer idPedido = jdbc.queryForObject(
-                "SELECT realizar_pedido(?, ?, ?)", Integer.class,
-                req.idCliente(), req.metodoPago(), req.idVendedor());
+        return tx.execute(status -> {
+            carritoActivo(req.idCliente(), true);
+            Integer idPedido = jdbc.queryForObject(
+                    "SELECT realizar_pedido(?, ?, ?)", Integer.class,
+                    req.idCliente(), req.metodoPago(), req.idVendedor());
 
-        return jdbc.queryForMap("""
-                SELECT p.id_pedido   AS "idPedido",
-                       p.id_cliente  AS "idCliente",
-                       p.id_vendedor AS "idVendedor",
-                       p.fecha_pedido AS "fechaPedido",
-                       p.monto_total AS "montoTotal"
-                FROM pedido p
-                WHERE p.id_pedido = ?
-                """, idPedido);
+            Map<String, Object> pedido = new LinkedHashMap<>(jdbc.queryForMap("""
+                    SELECT p.id_pedido    AS "idPedido",
+                           p.id_cliente   AS "idCliente",
+                           p.id_vendedor  AS "idVendedor",
+                           p.fecha_pedido AS "fechaPedido",
+                           p.monto_total  AS "montoTotal",
+                           pg.metodo_pago AS "metodoPago",
+                           pg.estado_transaccion AS "estadoPago"
+                    FROM pedido p
+                    JOIN pago pg ON pg.id_pedido = p.id_pedido
+                    WHERE p.id_pedido = ?
+                    """, idPedido));
+            BigDecimal total = (BigDecimal) pedido.get("montoTotal");
+            if (req.totalEsperado() != null && total.compareTo(req.totalEsperado()) != 0) {
+                // La excepción deshace la transacción: no queda pedido ni pago
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El total cambió mientras comprabas. Revisa el carrito y vuelve a confirmar");
+            }
+            pedido.put("lineas", jdbc.queryForList("""
+                    SELECT dp.id_detalle          AS "idDetalle",
+                           pr.nombre              AS "nombre",
+                           pr.talla               AS "talla",
+                           pr.color               AS "color",
+                           dp.cantidad_solicitada AS "cantidad",
+                           dp.subtotal            AS "subtotal"
+                    FROM detalle_pedido dp
+                    JOIN prenda pr ON pr.id_prenda = dp.id_prenda
+                    WHERE dp.id_pedido = ?
+                    ORDER BY dp.id_detalle
+                    """, idPedido));
+            return pedido;
+        });
     }
 }

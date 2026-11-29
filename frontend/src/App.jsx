@@ -10,6 +10,7 @@ import Auditoria from './pages/Auditoria.jsx';
 import ProductoDetalle from './pages/ProductoDetalle.jsx';
 import Login from './pages/Login.jsx';
 import Productos from './pages/Productos.jsx';
+import Carrito from './pages/Carrito.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 
 export default function App() {
@@ -88,6 +89,9 @@ export default function App() {
             <p className="nav-title">Tienda</p>
             <NavLink to="/" end className="nav-link">Catálogo</NavLink>
             <NavLink to="/producto/1" className="nav-link">Producto y reseñas</NavLink>
+            {rolVerificado === 'CLIENTE' && (
+              <NavLink to="/carrito" className="nav-link">Carrito y pago</NavLink>
+            )}
           </div>
 
           {/* Solo visible si el rol verificado en BD es ADMINISTRADOR */}
@@ -168,6 +172,20 @@ export default function App() {
             <Route path="/login" element={<Login usuario={usuario} onAuth={handleAuth} />} />
             <Route path="/producto" element={<ProductoDetalle usuario={usuario} />} />
             <Route path="/producto/:id" element={<ProductoDetalle usuario={usuario} />} />
+
+            {/* Rutas exclusivas de CLIENTE */}
+            <Route
+              path="/carrito"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['CLIENTE']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <Carrito usuario={usuario} />
+                </RutaProtegida>
+              }
+            />
 
             {/* Rutas exclusivas de ADMINISTRADOR */}
             <Route

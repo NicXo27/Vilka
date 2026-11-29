@@ -81,7 +81,8 @@
 .prod-acceso p { margin: 0.15rem 0 0; }
 .prod-acceso-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .prod-acceso .btn { text-decoration: none; }
-.prod-carrito { font-size: 0.9rem; background: var(--accent-soft); color: var(--accent); padding: 0.4rem 0.8rem; border-radius: 99px; white-space: nowrap; }
+.prod-carrito { font-size: 0.9rem; background: var(--accent-soft); color: var(--accent); padding: 0.4rem 0.8rem; border-radius: 99px; white-space: nowrap; text-decoration: none; }
+.prod-carrito:hover { text-decoration: underline; }
 .prod-aviso { position: fixed; bottom: 1rem; right: 1rem; z-index: 100; max-width: min(420px, calc(100vw - 2rem)); padding: 0.7rem 1rem; border-radius: 8px; background: var(--side); color: #fff; font-size: 0.9rem; box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
 
 /* ---------- foto y botón de la tarjeta */
