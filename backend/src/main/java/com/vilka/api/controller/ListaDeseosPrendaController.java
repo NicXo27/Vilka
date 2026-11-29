@@ -16,6 +16,11 @@ public class ListaDeseosPrendaController extends CrudController<ListaDeseosPrend
     @Override
     protected ListaDeseosPrendaId idDe(ListaDeseosPrenda e) { return new ListaDeseosPrendaId(e.getIdLista(), e.getIdPrenda()); }
 
+    @GetMapping("/{idLista}/{idPrenda}")
+    public ListaDeseosPrenda obtenerPorId(@PathVariable Integer idLista, @PathVariable Integer idPrenda) {
+        return obtener(new ListaDeseosPrendaId(idLista, idPrenda));
+    }
+
     @DeleteMapping("/{idLista}/{idPrenda}")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void eliminar(@PathVariable Integer idLista, @PathVariable Integer idPrenda) {
