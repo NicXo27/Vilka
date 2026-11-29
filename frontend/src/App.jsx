@@ -37,6 +37,7 @@ export default function App() {
   }
 
   function cerrarSesion() {
+    api.logout().catch(() => {});
     setUsuario(null);
     setRolVerificado(null);
     localStorage.removeItem('vikla_usuario');

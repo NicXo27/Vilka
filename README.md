@@ -12,14 +12,14 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 
 ## 📊 Planeación y Estado del Proyecto
 
-**Avance general:** `18 completadas` · `1 en curso` · `4 pendientes`
+**Avance general:** `19 completadas` · `1 en curso` · `3 pendientes`
 
 | Módulo | Completadas | En curso | Pendientes |
 | :--- | :---: | :---: | :---: |
 | **Tienda (cliente)** | 7 | 1 | 2 |
 | **Panel del vendedor** | 4 | 0 | 0 |
 | **Panel de gerencia** | 4 | 0 | 1 |
-| **Acceso y roles** | 3 | 0 | 1 |
+| **Acceso y roles** | 4 | 0 | 0 |
 
 ### 1. Tienda (Cliente)
 
@@ -62,7 +62,7 @@ Proyecto final de **Bases de Datos**. El sitio web demuestra en entorno local (`
 | ✅ | **Login y registro por rol** | Autenticación por tipo de usuario *(Dalonxon, PR #1)* |
 | ✅ | **Conexión por rol en Backend** | Pools separados por rol de PostgreSQL |
 | ✅ | **Protección de módulos por rol** | Restringir vistas según rol *(Julian, PR #4)* |
-| ⬜ | **Contraseñas con BCrypt** | Reemplazar comparación en texto plano por hash seguro |
+| ✅ | **Contraseñas con BCrypt** | Hash con `pgcrypto`, sesión en el servidor y permisos por rol en la API |
 
 ---
 
@@ -128,7 +128,8 @@ El backend **no utiliza el superusuario `postgres`**: abre una conexión indepen
 | `/api/reportes/...` y `/api/consultas/...` *(reportes)* | `vilka_reportes` | Solo lectura sobre vistas; sin acceso a tablas base |
 | `/api/panel-vendedor/...` *(vendedor)* | `vilka_vendedor` | Solo sus ventas, calificaciones y ofertas, con seguridad a nivel de fila (RLS) |
 
-- **Verificación de conexiones:** consulta `GET /api/conexiones` para comprobar con qué rol entra cada pool.
+- **Acceso a la API:** la vitrina y la ficha de producto son públicas; el resto exige iniciar sesión con el rol que corresponde (`AccesoInterceptor`). Las cuentas de prueba y su contraseña están en `sql/04_seed.sql`.
+- **Verificación de conexiones:** con sesión de administrador, consulta `GET /api/conexiones` para comprobar con qué rol entra cada pool.
 - **Variables de entorno opcionales:** si cambias las claves por defecto de `06_dcl.sql`, pásalas mediante `DB_ADMIN_PASSWORD`, `DB_APP_PASSWORD`, `DB_REPORTES_PASSWORD` y `DB_VENDEDOR_PASSWORD`. Para cambiar la ruta de conexión usa `DB_URL` (por defecto `jdbc:postgresql://localhost:5432/vilka`).
 
 ### 3. Frontend (puerto 5173)

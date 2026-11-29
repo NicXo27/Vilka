@@ -25,7 +25,7 @@ public class ApiExceptionHandler {
 
     /** Mensajes legibles para los CHECK definidos en sql/02_constraints.sql */
     private static final Map<String, String> CHECKS = Map.ofEntries(
-            Map.entry("chk_constraseña", "La contraseña debe tener entre 8 y 100 caracteres, al menos una mayúscula y un número"),
+            Map.entry("chk_contrasenia_hash", "RNF-01: la contraseña debe guardarse como hash BCrypt"),
             Map.entry("chk_fecha_registro", "La fecha de registro debe ser posterior al 2026-10-01"),
             Map.entry("chk_reputacion_promedio", "La reputación no puede ser negativa"),
             Map.entry("chk_comisiones_acumuladas", "Las comisiones no pueden ser negativas"),

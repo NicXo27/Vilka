@@ -1,5 +1,6 @@
 package com.vilka.api.controller;
 
+import com.vilka.api.config.AccesoInterceptor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -103,7 +104,7 @@ public class TiendaController {
                 """);
     }
 
-    public record ItemRequest(Integer idCliente, Integer idPrenda, Integer cantidad) { }
+    public record ItemRequest(Integer idPrenda, Integer cantidad) { }
 
     /**
      * Agrega una prenda al carrito activo del cliente, en una transacción:
@@ -113,9 +114,9 @@ public class TiendaController {
      */
     @PostMapping("/carrito/items")
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> agregarAlCarrito(@RequestBody ItemRequest req) {
-        if (req.idCliente() == null || req.idPrenda() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Faltan idCliente o idPrenda");
+    public Map<String, Object> agregarAlCarrito(@RequestAttribute(AccesoInterceptor.ID_USUARIO) Integer idCliente, @RequestBody ItemRequest req) {
+        if (req.idPrenda() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta idPrenda");
         }
         int cantidad = req.cantidad() == null ? 1 : req.cantidad();
         if (cantidad < 1) {
@@ -123,7 +124,7 @@ public class TiendaController {
         }
         return tx.execute(status -> {
             List<Integer> clientes = jdbc.queryForList(
-                    "SELECT id_cliente FROM cliente WHERE id_cliente = ?", Integer.class, req.idCliente());
+                    "SELECT id_cliente FROM cliente WHERE id_cliente = ?", Integer.class, idCliente);
             if (clientes.isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo los clientes pueden comprar");
             }
@@ -139,11 +140,11 @@ public class TiendaController {
                     WHERE id_cliente = ? AND estado_carrito = 'Activo'
                     ORDER BY id_carrito DESC LIMIT 1
                     FOR UPDATE
-                    """, Integer.class, req.idCliente());
+                    """, Integer.class, idCliente);
             Integer idCarrito = carritos.isEmpty()
                     ? jdbc.queryForObject(
                         "INSERT INTO carrito (id_cliente, estado_carrito) VALUES (?, 'Activo') RETURNING id_carrito",
-                        Integer.class, req.idCliente())
+                        Integer.class, idCliente)
                     : carritos.get(0);
 
             List<Map<String, Object>> item = jdbc.queryForList("""
@@ -316,7 +317,7 @@ public class TiendaController {
                 """);
     }
 
-    public record PedidoRequest(Integer idCliente, String metodoPago, Integer idVendedor,
+    public record PedidoRequest(String metodoPago, Integer idVendedor,
                                 BigDecimal totalEsperado) { }
 
     /**
@@ -328,19 +329,16 @@ public class TiendaController {
      */
     @PostMapping("/pedidos")
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> realizarPedido(@RequestBody PedidoRequest req) {
-        if (req.idCliente() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta idCliente");
-        }
+    public Map<String, Object> realizarPedido(@RequestAttribute(AccesoInterceptor.ID_USUARIO) Integer idCliente, @RequestBody PedidoRequest req) {
         if (req.metodoPago() == null || !METODOS_PAGO.contains(req.metodoPago())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "metodoPago debe ser Tarjeta_Credito o Tarjeta_Debito");
         }
         return tx.execute(status -> {
-            carritoActivo(req.idCliente(), true);
+            carritoActivo(idCliente, true);
             Integer idPedido = jdbc.queryForObject(
                     "SELECT realizar_pedido(?, ?, ?)", Integer.class,
-                    req.idCliente(), req.metodoPago(), req.idVendedor());
+                    idCliente, req.metodoPago(), req.idVendedor());
 
             Map<String, Object> pedido = new LinkedHashMap<>(jdbc.queryForMap("""
                     SELECT p.id_pedido    AS "idPedido",
@@ -426,22 +424,19 @@ public class TiendaController {
 
     /** Un cliente solo opera sobre sus pedidos; los ajenos responden igual que los inexistentes. */
     private void exigirPedidoPropio(Integer idPedido, Integer idCliente) {
-        if (idCliente == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta idCliente");
-        }
         if (jdbc.queryForList("SELECT 1 FROM pedido WHERE id_pedido = ? AND id_cliente = ?",
                 idPedido, idCliente).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró el pedido");
         }
     }
 
-    public record ReembolsoRequest(Integer idCliente, BigDecimal monto) { }
+    public record ReembolsoRequest(BigDecimal monto) { }
 
     /** Reembolso total o parcial. RN-11 y RN-12 las valida la BD (trg_reembolso_validar). */
     @PostMapping("/pedidos/{idPedido}/reembolso")
     @ResponseStatus(HttpStatus.CREATED)
-    public void pedirReembolso(@PathVariable Integer idPedido, @RequestBody ReembolsoRequest req) {
-        exigirPedidoPropio(idPedido, req.idCliente());
+    public void pedirReembolso(@PathVariable Integer idPedido, @RequestAttribute(AccesoInterceptor.ID_USUARIO) Integer idCliente, @RequestBody ReembolsoRequest req) {
+        exigirPedidoPropio(idPedido, idCliente);
         if (req.monto() == null || req.monto().signum() <= 0 || req.monto().stripTrailingZeros().scale() > 2) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El monto debe ser mayor que cero y tener máximo dos decimales");
@@ -453,13 +448,13 @@ public class TiendaController {
         }
     }
 
-    public record CalificacionRequest(Integer idCliente, Integer puntaje, String comentario) { }
+    public record CalificacionRequest(Integer puntaje, String comentario) { }
 
     /** Califica la asesoría. RN-10 y trg_calificacion_validar la revisan; la BD recalcula la reputación. */
     @PostMapping("/pedidos/{idPedido}/calificacion")
     @ResponseStatus(HttpStatus.CREATED)
-    public void calificar(@PathVariable Integer idPedido, @RequestBody CalificacionRequest req) {
-        exigirPedidoPropio(idPedido, req.idCliente());
+    public void calificar(@PathVariable Integer idPedido, @RequestAttribute(AccesoInterceptor.ID_USUARIO) Integer idCliente, @RequestBody CalificacionRequest req) {
+        exigirPedidoPropio(idPedido, idCliente);
         String comentario = req.comentario() == null || req.comentario().isBlank() ? null : req.comentario().trim();
         try {
             jdbc.update("INSERT INTO calificacion_vendedor (id_pedido, puntaje, comentario_asesoria) VALUES (?, ?, ?)",
@@ -467,5 +462,89 @@ public class TiendaController {
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya calificaste la asesoría de este pedido");
         }
+    }
+
+    /** Datos públicos de la ficha de producto: catálogo, ofertas, vendedores y reseñas. */
+    @GetMapping("/ficha")
+    public Map<String, Object> ficha() {
+        return Map.of(
+                "prendas", jdbc.queryForList("""
+                        SELECT id_prenda AS "idPrenda", id_categoria AS "idCategoria", nombre AS "nombre", talla AS "talla",
+                               color AS "color", precio AS "precio", stock AS "stock", url_imagen AS "urlImagen"
+                        FROM prenda ORDER BY id_prenda
+                        """),
+                "categorias", jdbc.queryForList("""
+                        SELECT id_categoria AS "idCategoria", nombre_categoria AS "nombreCategoria" FROM categoria
+                        """),
+                "ofertas", jdbc.queryForList("""
+                        SELECT id_oferta AS "idOferta", id_vendedor AS "idVendedor", fecha_inicio::text AS "fechaInicio",
+                               fecha_fin::text AS "fechaFin", porcentaje_descuento AS "porcentajeDescuento"
+                        FROM oferta
+                        """),
+                "ofertasPrendas", jdbc.queryForList("""
+                        SELECT id_oferta AS "idOferta", id_prenda AS "idPrenda" FROM oferta_prenda
+                        """),
+                "vendedores", jdbc.queryForList("""
+                        SELECT id_vendedor AS "idVendedor", vendedor_nombre AS "nombre",
+                               reputacion_promedio AS "reputacionPromedio"
+                        FROM v_vendedor_publico
+                        """),
+                "resenias", jdbc.queryForList(RESENIAS + "ORDER BY r.id_resenia"));
+    }
+
+    private static final String RESENIAS = """
+            SELECT r.id_resenia AS "idResenia", r.id_prenda AS "idPrenda", u.nombre AS "nombreCliente",
+                   r.texto_resenia AS "textoResenia", r.puntuacion AS "puntuacion"
+            FROM resenia r
+            JOIN usuario u ON u.id_usuario = r.id_cliente
+            """;
+
+    public record ReseniaRequest(Integer idPrenda, String textoResenia, Integer puntuacion) { }
+
+    @PostMapping("/resenias")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> publicarResenia(@RequestAttribute(AccesoInterceptor.ID_USUARIO) Integer idCliente,
+                                               @RequestBody ReseniaRequest req) {
+        if (req.textoResenia() == null || req.textoResenia().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escribe un comentario");
+        }
+        Integer id = jdbc.queryForObject("""
+                INSERT INTO resenia (id_cliente, id_prenda, texto_resenia, puntuacion)
+                VALUES (?, ?, ?, ?) RETURNING id_resenia
+                """, Integer.class, idCliente, req.idPrenda(), req.textoResenia().trim(), req.puntuacion());
+        return jdbc.queryForMap(RESENIAS + "WHERE r.id_resenia = ?", id);
+    }
+
+    /** IDs de las prendas en la lista de deseos del cliente. */
+    @GetMapping("/deseos/{idCliente}")
+    public List<Integer> deseos(@PathVariable Integer idCliente) {
+        return jdbc.queryForList("""
+                SELECT DISTINCT lp.id_prenda FROM lista_deseos_prenda lp
+                JOIN lista_deseos l ON l.id_lista = lp.id_lista
+                WHERE l.id_cliente = ?
+                """, Integer.class, idCliente);
+    }
+
+    @PutMapping("/deseos/{idCliente}/{idPrenda}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void agregarDeseo(@PathVariable Integer idCliente, @PathVariable Integer idPrenda) {
+        tx.executeWithoutResult(status -> {
+            List<Integer> listas = jdbc.queryForList(
+                    "SELECT id_lista FROM lista_deseos WHERE id_cliente = ? ORDER BY id_lista LIMIT 1", Integer.class, idCliente);
+            Integer lista = listas.isEmpty()
+                    ? jdbc.queryForObject("INSERT INTO lista_deseos (id_cliente) VALUES (?) RETURNING id_lista", Integer.class, idCliente)
+                    : listas.get(0);
+            // RN-13: la prenda aparece una sola vez por lista
+            jdbc.update("INSERT INTO lista_deseos_prenda (id_lista, id_prenda) VALUES (?, ?) ON CONFLICT DO NOTHING", lista, idPrenda);
+        });
+    }
+
+    @DeleteMapping("/deseos/{idCliente}/{idPrenda}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void quitarDeseo(@PathVariable Integer idCliente, @PathVariable Integer idPrenda) {
+        jdbc.update("""
+                DELETE FROM lista_deseos_prenda
+                WHERE id_prenda = ? AND id_lista IN (SELECT id_lista FROM lista_deseos WHERE id_cliente = ?)
+                """, idPrenda, idCliente);
     }
 }
