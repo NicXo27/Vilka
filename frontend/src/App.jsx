@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import TablePage from './pages/TablePage.jsx';
 import Reports from './pages/Reports.jsx';
 import Auditoria from './pages/Auditoria.jsx';
+import DemoBd from './pages/DemoBd.jsx';
 import ProductoDetalle from './pages/ProductoDetalle.jsx';
 import Login from './pages/Login.jsx';
 import Productos from './pages/Productos.jsx';
@@ -161,6 +162,7 @@ export default function App() {
                 <NavLink to="/consultas" className="nav-link">Preguntas P1–P15</NavLink>
                 <NavLink to="/reportes" className="nav-link">Reportes</NavLink>
                 <NavLink to="/auditoria" className="nav-link">Auditoría</NavLink>
+                <NavLink to="/demo-bd" className="nav-link">Demostración BD</NavLink>
               </div>
             </>
           )}
@@ -363,6 +365,18 @@ export default function App() {
                   onInvalidarSesion={cerrarSesion}
                 >
                   <Auditoria />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/demo-bd"
+              element={
+                <RutaProtegida
+                  usuario={usuario}
+                  rolesPermitidos={['ADMINISTRADOR']}
+                  onInvalidarSesion={cerrarSesion}
+                >
+                  <DemoBd />
                 </RutaProtegida>
               }
             />

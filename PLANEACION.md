@@ -12,8 +12,8 @@ Documentos de referencia (fuera del repo): `Entrega1_Vikla_020-85.pdf`, `1_Lab_L
 |---|---|
 | 0. Repo y entorno | ✅ Hecha (código en el repo, `.gitignore`, Maven Wrapper; todo en GitHub) |
 | 1. Base de datos local + correcciones del SQL | 🟡 Prioridades A y B hechas; solo falta C-17 |
-| 2. Backend Spring Boot | 🟡 En curso *(Sebastián)*: endpoints de demostración (violar un CHECK, una FK, un trigger y un permiso DCL/RLS) |
-| 3. Frontend | 🟡 En curso *(Sebastián)*: página de demostración de restricciones, triggers y roles (`/demo-bd`) |
+| 2. Backend Spring Boot | ✅ Hecha (conexiones por rol, transacciones, P1–P15, BCrypt y `/api/demo` *(Sebastián)*) |
+| 3. Frontend | ✅ Hecha (tienda, vendedor, gerencia, auditoría y `/demo-bd` *(Sebastián)*) |
 | 4. Todo en un solo servidor localhost | ⬜ |
 | 5. Pruebas y guion de demo | ⬜ |
 
@@ -137,7 +137,7 @@ Permisos (2026-11-24):
 - ✅ Una conexión por rol (P-01): `vilka_admin` (CRUD), `vilka_app` (`/api/tienda`) y `vilka_reportes` (`/api/reportes`). ✅ `vilka_vendedor` (`/api/panel-vendedor`). ✅ `vilka_inventario` (`/api/inventario`).
 - Endpoint transaccional "realizar pedido", que llame a la función de la BD (C-06).
 - ✅ Endpoints `/api/consultas` y `/api/consultas/{1..15}` que devuelvan el resultado **y** el texto SQL.
-- Endpoints de demostración: violar un CHECK, una FK y un permiso, y mostrar el error real de PostgreSQL.
+- ✅ Endpoints de demostración `/api/demo/pruebas`, `/api/demo/ejecutar/{id}` y `/api/demo/ejecutar-todas`: violar CHECK, UNIQUE, FK, triggers, DCL y RLS con `ROLLBACK` automático y mostrar el error real de PostgreSQL.
 - ✅ Login con contraseña hasheada (BCrypt con `pgcrypto`), sesión en el servidor y permisos por rol en la API (C-16, D-08).
 
 ### Fase 3 — Frontend (3 módulos de la Entrega 1 + demo)
